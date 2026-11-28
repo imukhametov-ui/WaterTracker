@@ -1,5 +1,3 @@
-
-
 export const swaggerDocument = {
   openapi: "3.0.3",
   info: {
@@ -10,8 +8,8 @@ export const swaggerDocument = {
   },
   servers: [
     {
-      url: "http://[::1]:3001",
-      description: "Local development server",
+      url: "/",
+      description: "Current API server",
     },
   ],
   components: {
@@ -230,7 +228,7 @@ export const swaggerDocument = {
       post: {
         tags: ["Water Records"],
         summary: "Create a water consumption record",
-        security: [{ bearerAuth: [] }],
+        security: [{ cookieAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -260,6 +258,7 @@ export const swaggerDocument = {
           },
           "400": { description: "Invalid water record data" },
           "401": { description: "Unauthorized" },
+          "403": { description: "Forbidden origin" },
           "500": { description: "Internal server error" },
         },
       },
@@ -267,7 +266,7 @@ export const swaggerDocument = {
       get: {
         tags: ["Water Records"],
         summary: "Get water consumption history",
-        security: [{ bearerAuth: [] }],
+        security: [{ cookieAuth: [] }],
         responses: {
           "200": {
             description: "Water records retrieved successfully",
@@ -298,7 +297,7 @@ export const swaggerDocument = {
         tags: ["Water Records"],
         summary: "Get total water consumption for today",
         description: "Calculates today's water consumption in UTC.",
-        security: [{ bearerAuth: [] }],
+        security: [{ cookieAuth: [] }],
         responses: {
           "200": {
             description: "Daily water total retrieved successfully",
@@ -333,7 +332,7 @@ export const swaggerDocument = {
         tags: ["Water Records"],
         summary: "Update a water consumption record",
         description: "Only the record owner can update the record.",
-        security: [{ bearerAuth: [] }],
+        security: [{ cookieAuth: [] }],
         parameters: [
           {
             name: "id",
@@ -375,6 +374,7 @@ export const swaggerDocument = {
           },
           "400": { description: "Invalid request data" },
           "401": { description: "Unauthorized" },
+          "403": { description: "Forbidden origin" },
           "404": { description: "Water record not found" },
           "500": { description: "Internal server error" },
         },
@@ -384,7 +384,7 @@ export const swaggerDocument = {
         tags: ["Water Records"],
         summary: "Delete a water consumption record",
         description: "Only the record owner can delete the record.",
-        security: [{ bearerAuth: [] }],
+        security: [{ cookieAuth: [] }],
         parameters: [
           {
             name: "id",
@@ -415,6 +415,7 @@ export const swaggerDocument = {
             },
           },
           "401": { description: "Unauthorized" },
+          "403": { description: "Forbidden origin" },
           "404": { description: "Water record not found" },
           "500": { description: "Internal server error" },
         },
