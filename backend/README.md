@@ -10,7 +10,8 @@ REST API for the WaterTracker application.
 - TypeScript
 - PostgreSQL
 - Prisma ORM 7
-- JWT authentication
+- JWT authentication with HttpOnly cookies
+- Cookie Parser
 - bcrypt
 - Zod
 - Swagger / OpenAPI
@@ -36,12 +37,12 @@ From the project root:
 
 ```bash
 cd backend
-npm install
+npm ci
 ```
 
 ## Environment Configuration
 
-Create a local `.env` file from the provided template.
+Create a local `.env` file from the provided template if it does not already exist.
 
 From the `backend` directory, run in PowerShell:
 
@@ -57,7 +58,7 @@ Configure the following environment variables:
 | `NODE_ENV` | Runtime environment | `development` |
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://USER:PASSWORD@localhost:5432/watertracker` |
 | `JWT_SECRET` | Secret used to sign JWT tokens | Generate a secure random value |
-| `CLIENT_URL` | Allowed frontend origin for CORS | `http://localhost:5173` |
+| `CLIENT_URL` | Allowed frontend origin for CORS and Origin validation | `http://localhost:5173` |
 
 Generate a secure JWT secret using Windows PowerShell:
 
@@ -193,7 +194,7 @@ Tests use Vitest and Supertest.
 The Health Check tests verify:
 
 - HTTP 200 response
-- JSON response body
+- Expected JSON response body
 - Content-Type: application/json
 - Access without authentication
 
@@ -218,16 +219,147 @@ The endpoint is public and does not require authentication.
 
 ## Authentication API
 
-| Method | Endpoint | Description |
+| Method | Endpoint | Description | Success status |
+|---|---|---|---|
+| POST | `/api/auth/register` | Register a new user | 201 |
+| POST | `/api/auth/login` | Authenticate a user and set an HttpOnly cookie | 200 |
+| GET | `/api/auth/me` | Get the current authenticated user | 200 |
+| POST | `/api/auth/logout` | Clear the authentication cookie | 200 |
+
+### Registration
+
+Registration requires a name, email, and password.
+
+Example request body:
+
+```json
+{
+  "name": "Test User",
+  "email": "test@example.com",
+  "password": "Test123456!"
+}
+```
+
+Registration does not automatically authenticate the user.
+
+An existing email address returns HTTP 409.
+
+### Login
+
+Example request body:
+
+```json
+{
+  "email": "test@example.com",
+  "password": "Test123456!"
+}
+```
+
+Successful login returns user information and sets the
+authentication cookie through the `Set-Cookie` response header.
+
+The JWT is not returned in the JSON response body.
+
+Invalid credentials return HTTP 401.
+
+### Current User
+
+`GET /api/auth/me` requires a valid authentication cookie.
+
+Missing, invalid, or expired authentication tokens return HTTP 401.
+
+Bearer token authentication is not supported.
+
+### Logout
+
+`POST /api/auth/logout` clears the authentication cookie.
+
+Logout removes the cookie from the client but does not revoke
+an already issued JWT on the server.
+
+### Cookie Configuration
+
+Authentication uses the `watertracker_token` cookie.
+
+| Attribute | Development | Production |
 |---|---|---|
-| POST | `/api/auth/register` | Register a new user |
-| POST | `/api/auth/login` | Authenticate a user and receive JWT |
-| GET | `/api/auth/me` | Get the current authenticated user |
+| HttpOnly | true | true |
+| Secure | false | true |
+| SameSite | Lax | None |
+| Path | / | / |
+| MaxAge | 3600000 ms | 3600000 ms |
 
-Protected endpoints require a valid JWT Bearer token.
+JWT tokens are signed using HS256 and expire after one hour.
 
-Passwords are hashed using bcrypt.
-Request data is validated using Zod.
+Production authentication requires HTTPS.
+
+Cross-site cookie authentication may also depend on browser
+third-party cookie policies.
+
+## Frontend Integration
+
+The frontend must include credentials in API requests.
+
+Example using Fetch API:
+
+```javascript
+fetch(`${API_URL}/api/auth/me`, {
+  method: "GET",
+  credentials: "include"
+});
+```
+
+In this example, `API_URL` is the backend base URL without `/api`.
+
+The existing frontend API client uses:
+
+```javascript
+credentials: "include"
+```
+
+The authentication token must not be stored in localStorage
+or sessionStorage.
+
+The browser manages the authentication cookie automatically.
+
+The frontend must not expect a JWT token in the login
+response body or send an Authorization Bearer header.
+
+## CORS and Origin Validation
+
+The backend enables credentialed CORS requests from the
+frontend origin configured in `CLIENT_URL`.
+
+Example:
+
+```dotenv
+CLIENT_URL=http://localhost:5173
+```
+
+The Origin validation middleware applies to `/api` routes.
+
+The following methods bypass Origin validation:
+
+- GET
+- HEAD
+- OPTIONS
+
+All other methods require an Origin header that exactly
+matches `CLIENT_URL`.
+
+Missing or incorrect Origin headers return:
+
+```json
+{
+  "message": "Forbidden origin"
+}
+```
+
+Expected HTTP status: `403 Forbidden`.
+
+When testing POST, PATCH, or DELETE requests using Postman
+or other non-browser HTTP clients, explicitly provide the
+configured Origin header.
 
 ## API Documentation
 
@@ -238,6 +370,13 @@ http://localhost:3000/api/docs
 The documentation provides API endpoints, request schemas,
 response descriptions, and authentication requirements.
 
+Requests made from Swagger UI may be rejected by Origin
+validation if Swagger is hosted on a different origin
+from the configured frontend.
+
+Use the frontend application or an HTTP client with the
+correct Origin header for authentication testing.
+
 ## Project Structure
 
 ```text
@@ -247,6 +386,7 @@ backend/
 │   └── schema.prisma
 ├── src/
 │   ├── config/
+│   │   ├── auth-cookie.ts
 │   │   ├── env.ts
 │   │   └── prisma.ts
 │   ├── controllers/
@@ -255,8 +395,10 @@ backend/
 │   │   └── swagger.ts
 │   ├── middlewares/
 │   │   ├── auth.middleware.ts
-│   │   └── error.middleware.ts
+│   │   ├── error.middleware.ts
+│   │   └── origin.middleware.ts
 │   ├── routes/
+│   │   └── auth.routes.ts
 │   ├── validators/
 │   │   └── auth.validator.ts
 │   ├── app.ts
@@ -273,11 +415,38 @@ backend/
 
 ## Security
 
-- Password hashing with bcrypt
-- JWT authentication
+- Password hashing with bcrypt (12 rounds)
+- JWT authentication using HS256
+- HttpOnly authentication cookies
+- Secure cookies in production
+- Environment-specific SameSite configuration
 - Protected API endpoints
 - Request validation with Zod
 - Centralized environment validation
-- CORS configuration
+- Credentialed CORS configuration
+- Origin validation for state-changing requests
 - Centralized error handling
 - Sensitive configuration stored in environment variables
+
+## Known Security Issues
+
+The Prisma dependency chain currently includes a vulnerable
+version of the `effect` package.
+
+Advisory: GHSA-7589-6fvf-x4pw.
+
+The issue is tracked in GitHub Issue #35.
+
+https://github.com/imukhametov-ui/WaterTracker/issues/35
+
+Run the dependency audit using:
+
+```bash
+npm audit
+```
+
+Do not run `npm audit fix --force` without reviewing the
+proposed dependency changes, as this may introduce breaking
+changes or downgrade Prisma.
+
+The vulnerability must be resolved before the production release.
