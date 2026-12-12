@@ -1,0 +1,46 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: 1;
+  min-height: 280px;
+}
+
+.bottle {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  filter: drop-shadow(0 12px 20px rgba(64, 123, 255, 0.12));
+}
+
+.water {
+  transition:
+    y 600ms ease,
+    height 600ms ease;
+}
+
+.caption {
+  margin: 0 0 24px;
+  font-size: 16px;
+  text-align: center;
+  color: #8baaff;
+}
+
+@media (max-width: 767px) {
+  .bottle {
+    max-width: 220px;
+  }
+
+  .container {
+    min-height: 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .water {
+    transition: none;
+  }
+}

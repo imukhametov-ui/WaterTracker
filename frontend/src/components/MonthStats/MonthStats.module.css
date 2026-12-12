@@ -1,0 +1,198 @@
+.container {
+  width: 100%;
+  min-width: 0;
+  margin-top: 32px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  color: #2f2f2f;
+}
+
+.navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #407bff;
+}
+
+.navigation span {
+  min-width: 125px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.navigation button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #407bff;
+}
+
+.navigation button:hover:not(:disabled) {
+  background: #d7e3ff;
+}
+
+.navigation button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 16px 6px;
+}
+
+.weekDay {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: #666666;
+}
+
+.dayCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.day {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #2f2f2f;
+  font-size: 14px;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.dayCell:hover:not(:disabled) .day {
+  transform: translateY(-2px);
+  background: #d7e3ff;
+}
+
+.incomplete {
+  border-color: #ff9d43;
+}
+
+.completed {
+  border-color: #4caf50;
+  background: #e8f5e9;
+}
+
+.today {
+  border: 2px solid #407bff;
+  font-weight: 700;
+}
+
+.selected {
+  background: #407bff;
+  color: #ffffff;
+  border-color: #407bff;
+}
+
+.dayCell:hover:not(:disabled) .selected {
+  background: #3266db;
+}
+
+.future {
+  color: #9ca3af;
+  background: #f7f9ff;
+}
+
+.dayCell:disabled {
+  cursor: default;
+}
+
+.percentage {
+  font-size: 11px;
+  color: #407bff;
+}
+
+.details {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid #d7e3ff;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(64, 123, 255, 0.1);
+}
+
+.detailsHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  color: #407bff;
+}
+
+.detailsHeader h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.detailRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.detailRow strong {
+  color: #407bff;
+}
+
+@media (max-width: 479px) {
+  .calendar {
+    gap: 12px 2px;
+  }
+
+  .day {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+
+  .percentage {
+    font-size: 10px;
+  }
+
+  .weekDay {
+    font-size: 10px;
+  }
+
+  .details {
+    padding: 14px;
+  }
+}
