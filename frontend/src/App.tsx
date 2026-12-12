@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import SharedLayout from "./layouts/SharedLayout";
@@ -9,7 +10,28 @@ import HomePage from "./pages/HomePage";
 import PrivateRoute from "./routes/PrivateRoute";
 import PublicRoute from "./routes/PublicRoute";
 
+import { useAppDispatch, useAppSelector } from "./redux/hooks";
+import { fetchCurrentUser } from "./redux/auth/slice";
+
 export default function App() {
+  const dispatch = useAppDispatch();
+  const isInitialized = useAppSelector(
+    (state) => state.auth.isInitialized
+  );
+
+  const sessionCheckStarted = useRef(false);
+
+  useEffect(() => {
+    if (sessionCheckStarted.current) return;
+
+    sessionCheckStarted.current = true;
+    void dispatch(fetchCurrentUser());
+  }, [dispatch]);
+
+  if (!isInitialized) {
+    return <p role="status">Loading...</p>;
+  }
+
   return (
     <Routes>
       <Route path="/" element={<SharedLayout />}>
