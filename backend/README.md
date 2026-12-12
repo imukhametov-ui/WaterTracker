@@ -584,22 +584,77 @@ backend/
 - Centralized error handling
 - Sensitive configuration stored in environment variables
 
-## Known Security Issues
+## Dependency Security and Audit
 
-The Prisma dependency chain currently includes a vulnerable version of the `effect` package.
-
-Advisory: GHSA-7589-6fvf-x4pw.
-
-The issue is tracked in GitHub Issue #35.
+Dependency security remediation was performed on 2026-12-06
+as part of GitHub Issue #35.
 
 https://github.com/imukhametov-ui/WaterTracker/issues/35
 
-Run the dependency audit using:
+### Resolved Dependency Vulnerabilities
+
+| Package | Previous version | Updated version |
+|---|---|---|
+| effect | 3.20.0 | 3.22.6 |
+| cross-spawn | 7.0.6 | 7.1.2 |
+
+The `effect` dependency is updated through a targeted npm
+override for `@prisma/config`.
+
+The `cross-spawn` dependency is updated through the lockfile.
+
+Prisma ORM and Prisma Client remain at version 7.10.1.
+
+No forced dependency upgrades or Prisma downgrades were required.
+
+### Verification Results (2026-12-06)
+
+| Verification | Result |
+|---|---|
+| Clean dependency installation (npm ci) | PASS |
+| Prisma schema validation | PASS |
+| Prisma Client generation | PASS |
+| Database connectivity and migration status | PASS |
+| Automated health endpoint tests | 2/2 PASS |
+| TypeScript check | PASS |
+| Production build | PASS |
+| Login and HttpOnly cookie authentication | PASS |
+| Authenticated and unauthenticated access | PASS |
+| Forbidden Origin protection | PASS |
+| Water Records CRUD operations | PASS |
+| Daily water consumption calculation | PASS |
+| User data isolation | PASS |
+| Logout and cookie removal | PASS |
+| Access after logout | 401 - PASS |
+| npm audit | 0 vulnerabilities |
+| npm audit --omit=dev | 0 vulnerabilities |
+
+All dependency-related acceptance criteria were satisfied
+within the scope of the performed local tests.
+
+The Water Records and authentication regression checks
+were performed manually using PowerShell and two test accounts.
+
+Production deployment and browser integration were not
+verified by these tests.
+
+### Ongoing Dependency Monitoring
+
+Run dependency audits regularly:
 
 ```bash
 npm audit
+npm audit --omit=dev
+
 ```
 
-Do not run `npm audit fix --force` without reviewing the proposed dependency changes, as this may introduce breaking changes or downgrade Prisma.
+Do not run npm audit fix --force without reviewing the
+proposed dependency changes, as this may introduce breaking
+changes or downgrade Prisma.
 
-The vulnerability must be resolved before the production release.
+Review the temporary dependency override when Prisma
+releases a compatible upstream dependency update.
+
+Audit results reflect the advisories available at the
+time of verification and do not guarantee the absence
+of all security vulnerabilities.
