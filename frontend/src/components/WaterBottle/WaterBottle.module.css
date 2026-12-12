@@ -8,12 +8,23 @@
   min-height: 280px;
 }
 
+.visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 480px;
+}
+
 .bottle {
   display: block;
   width: 100%;
   max-width: 320px;
   height: auto;
-  filter: drop-shadow(0 12px 20px rgba(64, 123, 255, 0.12));
+  filter: drop-shadow(
+    0 12px 20px rgba(64, 123, 255, 0.12)
+  );
 }
 
 .water {
@@ -22,11 +33,96 @@
     height 600ms ease;
 }
 
+.excess {
+  position: absolute;
+  top: 42%;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 110px;
+  text-align: center;
+  animation: appear 400ms ease both;
+}
+
+.drop {
+  position: relative;
+  width: 84px;
+  height: 100px;
+}
+
+.dropIcon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(
+    0 6px 12px rgba(64, 123, 255, 0.15)
+  );
+}
+
+.excessPercentage {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  color: #3266db;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.excessAmount {
+  color: #407bff;
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.excessLabel {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .caption {
   margin: 0 0 24px;
   font-size: 16px;
   text-align: center;
   color: #8baaff;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 1199px) {
+  .excess {
+    width: 90px;
+  }
+
+  .drop {
+    width: 72px;
+    height: 86px;
+  }
+
+  .excessPercentage {
+    font-size: 15px;
+  }
+
+  .excessAmount {
+    font-size: 14px;
+  }
 }
 
 @media (max-width: 767px) {
@@ -37,10 +133,50 @@
   .container {
     min-height: 220px;
   }
+
+  .visual {
+    max-width: 340px;
+  }
+
+  .excess {
+    width: 76px;
+    top: 38%;
+  }
+
+  .drop {
+    width: 60px;
+    height: 72px;
+  }
+
+  .excessPercentage {
+    font-size: 13px;
+  }
+
+  .excessLabel {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 359px) {
+  .bottle {
+    max-width: 190px;
+  }
+
+  .excess {
+    width: 65px;
+  }
+
+  .excessAmount {
+    font-size: 12px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .water {
     transition: none;
+  }
+
+  .excess {
+    animation: none;
   }
 }
