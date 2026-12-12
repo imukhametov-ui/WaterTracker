@@ -69,7 +69,7 @@ async function request<T>(
         message = errorData.message;
       }
     } catch {
-
+      // Keep the default message if the response is not valid JSON.
     }
 
     throw new ApiRequestError(message, response.status);

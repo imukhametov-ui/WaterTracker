@@ -2,12 +2,12 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAppSelector } from "../redux/hooks";
 
 export default function PublicRoute() {
-  const { isAuthenticated, isLoading } = useAppSelector(
+  const { isAuthenticated, isInitialized } = useAppSelector(
     (state) => state.auth
   );
 
-  if (isLoading) {
-    return <p>Завантаження...</p>;
+  if (!isInitialized) {
+    return <p role="status">Loading...</p>;
   }
 
   return isAuthenticated ? (
