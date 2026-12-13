@@ -1,0 +1,55 @@
+.container {
+  width: fit-content;
+  min-width: 164px;
+  max-width: 100%;
+  padding: 12px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background-color: var(--color-background);
+  box-shadow: var(--shadow-card);
+}
+
+.title {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.33;
+  color: var(--color-text);
+}
+
+.content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.editButton {
+  padding: 4px;
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  color: var(--color-primary);
+  transition: color 150ms ease;
+}
+
+.editButton:hover {
+  color: var(--color-warning);
+}
+
+.editButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  border-radius: 4px;
+}
+
+@media (max-width: 319px) {
+  .container {
+    min-width: 0;
+    padding: 12px;
+  }
+}

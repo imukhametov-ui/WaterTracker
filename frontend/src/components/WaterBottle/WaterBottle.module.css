@@ -1,0 +1,231 @@
+.container {
+  /* Light bottle palette */
+  --bottle-glass-start: #d7edff;
+  --bottle-glass-middle: #f7fcff;
+  --bottle-glass-end: #b8d8ff;
+
+  --bottle-water-start: #9edfff;
+  --bottle-water-end: #407bff;
+  --bottle-outline: #8baaff;
+  --bottle-highlight: #ffffff;
+
+  --bottle-label-background: #ffffff;
+  --bottle-label-text: #3266db;
+
+  --bottle-drop-start: #e5f4ff;
+  --bottle-drop-end: #9ebbff;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  flex: 1;
+  min-height: 280px;
+}
+
+/* Dark bottle palette */
+:global([data-theme="dark"]) .container {
+  --bottle-glass-start: #2a3052;
+  --bottle-glass-middle: #354b80;
+  --bottle-glass-end: #27385f;
+
+  --bottle-water-start: #5082f2;
+  --bottle-water-end: #2e3875;
+  --bottle-outline: #5082f2;
+  --bottle-highlight: #9ebbff;
+
+  --bottle-label-background: #1f2438;
+  --bottle-label-text: #d5dff5;
+
+  --bottle-drop-start: #354b80;
+  --bottle-drop-end: #2e3875;
+}
+
+.visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 480px;
+}
+
+.bottle {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  filter: drop-shadow(
+    0 12px 20px rgba(64, 123, 255, 0.12)
+  );
+}
+
+.water {
+  transition:
+    y 600ms ease,
+    height 600ms ease;
+}
+
+.excess {
+  position: absolute;
+  top: 42%;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 110px;
+  text-align: center;
+  animation: appear 400ms ease both;
+}
+
+.drop {
+  position: relative;
+  width: 84px;
+  height: 100px;
+}
+
+.dropIcon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(
+    0 6px 12px rgba(64, 123, 255, 0.15)
+  );
+}
+
+.excessPercentage {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  color: var(--bottle-label-text);
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.excessAmount {
+  color: var(--color-primary);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.excessLabel {
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.caption {
+  margin: 0 0 24px;
+  font-size: 16px;
+  text-align: center;
+  color: var(--color-primary);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Tablet */
+@media (max-width: 1439px) {
+  .excess {
+    width: 90px;
+  }
+
+  .drop {
+    width: 72px;
+    height: 86px;
+  }
+
+  .excessPercentage {
+    font-size: 15px;
+  }
+
+  .excessAmount {
+    font-size: 14px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+  .bottle {
+    max-width: 220px;
+  }
+
+  .container {
+    min-height: 220px;
+  }
+
+  .visual {
+    max-width: 340px;
+  }
+
+  .excess {
+    width: 76px;
+    top: 38%;
+  }
+
+  .drop {
+    width: 60px;
+    height: 72px;
+  }
+
+  .excessPercentage {
+    font-size: 13px;
+  }
+
+  .excessLabel {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 359px) {
+  .bottle {
+    max-width: 190px;
+  }
+
+  .excess {
+    width: 65px;
+  }
+
+  .excessAmount {
+    font-size: 12px;
+  }
+}
+
+/* Fluid */
+@media (max-width: 319px) {
+  .visual {
+    flex-wrap: wrap;
+  }
+
+  .excess {
+    position: static;
+    width: 100%;
+    margin-bottom: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .water {
+    transition: none;
+  }
+
+  .excess {
+    animation: none;
+  }
+}

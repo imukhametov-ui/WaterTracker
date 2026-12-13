@@ -1,0 +1,106 @@
+.modal {
+  width: calc(100% - 32px);
+  max-width: 480px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 32px 24px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-modal);
+  color: var(--color-text);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+}
+
+.modal::backdrop {
+  background: var(--color-overlay);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.closeButton {
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 30px;
+  line-height: 1;
+}
+
+.message {
+  margin: 0 0 24px;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.cancelButton,
+.deleteButton {
+  min-width: 120px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.cancelButton {
+  background: var(--color-border);
+  color: var(--color-primary);
+}
+
+.cancelButton:hover {
+  background: var(--color-secondary);
+}
+
+.deleteButton {
+  background: var(--color-error);
+  color: var(--color-button-text);
+}
+
+.deleteButton:hover {
+  background: var(--color-error);
+}
+
+.error {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--color-error);
+}
+
+.modal button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 479px) {
+  .modal {
+    padding: 24px 16px;
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+  }
+
+  .cancelButton,
+  .deleteButton {
+    width: 100%;
+  }
+}
