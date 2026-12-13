@@ -7,13 +7,13 @@
   padding: 32px 24px;
   border: none;
   border-radius: 10px;
-  background: #ffffff;
-  color: #2f2f2f;
+  background: var(--color-modal);
+  color: var(--color-text);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
 }
 
 .modal::backdrop {
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--color-overlay);
 }
 
 .header {
@@ -33,7 +33,7 @@
 .closeButton {
   border: none;
   background: transparent;
-  color: #407bff;
+  color: var(--color-primary);
   font-size: 30px;
   line-height: 1;
 }
@@ -54,23 +54,23 @@
 .counterButton {
   width: 44px;
   height: 44px;
-  border: 1px solid #9ebbff;
+  border: 1px solid var(--color-accent);
   border-radius: 50%;
-  background: #ffffff;
-  color: #407bff;
+  background: var(--color-modal);
+  color: var(--color-primary);
   font-size: 24px;
 }
 
 .counterButton:hover {
-  background: #ecf2ff;
+  background: var(--color-surface);
 }
 
 .counterValue {
   min-width: 90px;
   padding: 8px 16px;
   border-radius: 24px;
-  background: #d7e3ff;
-  color: #407bff;
+  background: var(--color-border);
+  color: var(--color-primary);
   text-align: center;
   font-weight: 500;
 }
@@ -85,14 +85,14 @@
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #d7e3ff;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
-  color: #407bff;
+  color: var(--color-primary);
   font-size: 16px;
 }
 
 .input:focus {
-  outline: 2px solid #9ebbff;
+  outline: 2px solid var(--color-accent);
 }
 
 .footer {
@@ -105,7 +105,7 @@
 
 .total {
   font-size: 20px;
-  color: #407bff;
+  color: var(--color-primary);
 }
 
 .saveButton {
@@ -114,19 +114,19 @@
   padding: 10px 24px;
   border: none;
   border-radius: 10px;
-  background: #407bff;
-  color: #ffffff;
+  background: var(--color-primary);
+  color: var(--color-button-text);
   font-size: 18px;
 }
 
 .saveButton:hover {
-  background: #3266db;
+  background: var(--color-primary);
 }
 
 .error {
   margin: 12px 0 0;
   font-size: 14px;
-  color: #d93030;
+  color: var(--color-error);
 }
 
 .modal button:disabled,

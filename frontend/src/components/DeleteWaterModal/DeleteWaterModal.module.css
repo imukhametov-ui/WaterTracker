@@ -7,13 +7,13 @@
   padding: 32px 24px;
   border: none;
   border-radius: 10px;
-  background: #ffffff;
-  color: #2f2f2f;
+  background: var(--color-modal);
+  color: var(--color-text);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
 }
 
 .modal::backdrop {
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--color-overlay);
 }
 
 .header {
@@ -33,7 +33,7 @@
 .closeButton {
   border: none;
   background: transparent;
-  color: #407bff;
+  color: var(--color-primary);
   font-size: 30px;
   line-height: 1;
 }
@@ -62,27 +62,27 @@
 }
 
 .cancelButton {
-  background: #d7e3ff;
-  color: #407bff;
+  background: var(--color-border);
+  color: var(--color-primary);
 }
 
 .cancelButton:hover {
-  background: #c2d5ff;
+  background: var(--color-secondary);
 }
 
 .deleteButton {
-  background: #ef5050;
-  color: #ffffff;
+  background: var(--color-error);
+  color: var(--color-button-text);
 }
 
 .deleteButton:hover {
-  background: #d83d3d;
+  background: var(--color-error);
 }
 
 .error {
   margin: 0 0 16px;
   font-size: 14px;
-  color: #d93030;
+  color: var(--color-error);
 }
 
 .modal button:disabled {

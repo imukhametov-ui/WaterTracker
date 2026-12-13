@@ -1,10 +1,14 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Sun, Moon } from "lucide-react";
 
 import styles from "./Header.module.css";
 
 import logo from "../assets/logo.svg";
 import userIcon from "../assets/outline.svg";
+
+import { useTheme } from "../hooks/useTheme";
 
 import {
   useAppDispatch,
@@ -16,6 +20,8 @@ import { logoutUser } from "../redux/auth/slice";
 export default function Header() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+
+  const { theme, toggleTheme } = useTheme();
 
   const { user, isAuthenticated } = useAppSelector(
     (state) => state.auth
@@ -33,7 +39,7 @@ export default function Header() {
     try {
       await dispatch(logoutUser()).unwrap();
 
-      navigate("/welcome", { replace: true });
+      navigate("/signin", { replace: true });
     } catch (error) {
       setLogoutError(
         typeof error === "string"
@@ -63,64 +69,73 @@ export default function Header() {
         </span>
       </Link>
 
-      {isAuthenticated ? (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            flexWrap: "wrap",
-          }}
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.themeButton}
+          onClick={toggleTheme}
+          aria-label={
+            theme === "light"
+              ? "Switch to dark theme"
+              : "Switch to light theme"
+          }
+          title={
+            theme === "light"
+              ? "Dark theme"
+              : "Light theme"
+          }
         >
-          <span className={styles.signin}>
-            <span>{user?.name ?? "User"}</span>
+          {theme === "light" ? (
+            <Moon size={20} />
+          ) : (
+            <Sun size={20} />
+          )}
+        </button>
+
+        {isAuthenticated ? (
+          <>
+            <span className={styles.signin}>
+              <span className={styles.userName}>
+                {user?.name ?? "User"}
+              </span>
+
+              <img
+                src={userIcon}
+                alt=""
+                className={styles.userIcon}
+              />
+            </span>
+
+            <button
+              type="button"
+              className={styles.logoutButton}
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+            >
+              {isLoggingOut ? "Please wait..." : "Logout"}
+            </button>
+
+            {logoutError && (
+              <span
+                role="alert"
+                className={styles.logoutError}
+              >
+                {logoutError}
+              </span>
+            )}
+          </>
+        ) : (
+          <Link to="/signin" className={styles.signin}>
+            <span>Sign in</span>
 
             <img
               src={userIcon}
               alt=""
               className={styles.userIcon}
             />
-          </span>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            style={{
-              border: "1px solid #407bff",
-              borderRadius: "8px",
-              background: "transparent",
-              color: "#407bff",
-              padding: "8px 12px",
-              cursor: isLoggingOut ? "wait" : "pointer",
-            }}
-          >
-            {isLoggingOut ? "Please wait..." : "Logout"}
-          </button>
-
-          {logoutError && (
-            <span
-              role="alert"
-              style={{
-                color: "#d32f2f",
-                fontSize: "14px",
-              }}
-            >
-              {logoutError}
-            </span>
-          )}
-        </div>
-      ) : (
-        <Link to="/signin" className={styles.signin}>
-          <span>Sign in</span>
-
-          <img
-            src={userIcon}
-            alt=""
-            className={styles.userIcon}
-          />
-        </Link>
-      )}
+          </Link>
+        )}
+      </div>
     </header>
   );
 }

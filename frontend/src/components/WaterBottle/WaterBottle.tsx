@@ -46,9 +46,18 @@ export default function WaterBottle({
         >
           <defs>
             <linearGradient id={`${id}-glass`}>
-              <stop offset="0%" stopColor="#d7edff" />
-              <stop offset="45%" stopColor="#f7fcff" />
-              <stop offset="100%" stopColor="#b8d8ff" />
+              <stop
+                offset="0%"
+                stopColor="var(--bottle-glass-start)"
+              />
+              <stop
+                offset="45%"
+                stopColor="var(--bottle-glass-middle)"
+              />
+              <stop
+                offset="100%"
+                stopColor="var(--bottle-glass-end)"
+              />
             </linearGradient>
 
             <linearGradient
@@ -58,8 +67,14 @@ export default function WaterBottle({
               x2="1"
               y2="1"
             >
-              <stop offset="0%" stopColor="#9edfff" />
-              <stop offset="100%" stopColor="#407bff" />
+              <stop
+                offset="0%"
+                stopColor="var(--bottle-water-start)"
+              />
+              <stop
+                offset="100%"
+                stopColor="var(--bottle-water-end)"
+              />
             </linearGradient>
 
             <clipPath id={`${id}-clip`}>
@@ -78,7 +93,7 @@ export default function WaterBottle({
             cy="360"
             rx="85"
             ry="12"
-            fill="#407bff"
+            fill="var(--color-primary)"
             opacity="0.12"
           />
 
@@ -89,7 +104,7 @@ export default function WaterBottle({
                H75 Q55 340 55 320
                V130 Q55 95 100 72 Z"
             fill={`url(#${id}-glass)`}
-            stroke="#8baaff"
+            stroke="var(--bottle-outline)"
             strokeWidth="2"
           />
 
@@ -109,7 +124,7 @@ export default function WaterBottle({
               width="10"
               height="200"
               rx="5"
-              fill="#ffffff"
+              fill="var(--bottle-highlight)"
               opacity="0.65"
             />
 
@@ -120,7 +135,7 @@ export default function WaterBottle({
                 x2="193"
                 y1={y}
                 y2={y}
-                stroke="#407bff"
+                stroke="var(--color-primary)"
                 strokeWidth="2"
                 opacity="0.5"
               />
@@ -133,7 +148,7 @@ export default function WaterBottle({
             width="72"
             height="32"
             rx="7"
-            fill="#407bff"
+            fill="var(--color-primary)"
           />
 
           {[104, 116, 128, 140, 152].map((x) => (
@@ -143,7 +158,7 @@ export default function WaterBottle({
               x2={x}
               y1="25"
               y2="47"
-              stroke="#9ebbff"
+              stroke="var(--bottle-outline)"
               strokeWidth="2"
             />
           ))}
@@ -154,7 +169,7 @@ export default function WaterBottle({
             width="84"
             height="65"
             rx="10"
-            fill="#ffffff"
+            fill="var(--bottle-label-background)"
             opacity="0.88"
           />
 
@@ -162,7 +177,7 @@ export default function WaterBottle({
             x="130"
             y="212"
             textAnchor="middle"
-            fill="#407bff"
+            fill="var(--bottle-label-text)"
             fontSize="24"
             fontWeight="700"
           >
@@ -173,7 +188,7 @@ export default function WaterBottle({
             x="130"
             y="232"
             textAnchor="middle"
-            fill="#407bff"
+            fill="var(--bottle-label-text)"
             fontSize="12"
           >
             Daily goal
@@ -202,11 +217,11 @@ export default function WaterBottle({
                   >
                     <stop
                       offset="0%"
-                      stopColor="#e5f4ff"
+                      stopColor="var(--bottle-drop-start)"
                     />
                     <stop
                       offset="100%"
-                      stopColor="#9ebbff"
+                      stopColor="var(--bottle-drop-end)"
                     />
                   </linearGradient>
                 </defs>
@@ -217,14 +232,14 @@ export default function WaterBottle({
                      A40 40 0 0 0 90 79
                      C90 57 58 24 50 8 Z"
                   fill={`url(#${id}-excess)`}
-                  stroke="#407bff"
+                  stroke="var(--color-primary)"
                   strokeWidth="2"
                 />
 
                 <path
                   d="M27 65 Q18 85 32 96"
                   fill="none"
-                  stroke="#ffffff"
+                  stroke="var(--bottle-highlight)"
                   strokeWidth="5"
                   strokeLinecap="round"
                   opacity="0.75"

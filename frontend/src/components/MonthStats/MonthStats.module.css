@@ -17,14 +17,14 @@
   margin: 0;
   font-size: 24px;
   font-weight: 500;
-  color: #2f2f2f;
+  color: var(--color-text);
 }
 
 .navigation {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #407bff;
+  color: var(--color-primary);
 }
 
 .navigation span {
@@ -43,11 +43,11 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #407bff;
+  color: var(--color-primary);
 }
 
 .navigation button:hover:not(:disabled) {
-  background: #d7e3ff;
+  background: var(--color-border);
 }
 
 .navigation button:disabled {
@@ -65,7 +65,7 @@
   text-align: center;
   font-size: 12px;
   font-weight: 500;
-  color: #666666;
+  color: var(--color-text);
 }
 
 .dayCell {
@@ -86,8 +86,8 @@
   height: 34px;
   border: 1px solid transparent;
   border-radius: 50%;
-  background: #ffffff;
-  color: #2f2f2f;
+  background: var(--color-modal);
+  color: var(--color-text);
   font-size: 14px;
   transition:
     background-color 150ms ease,
@@ -96,36 +96,36 @@
 
 .dayCell:hover:not(:disabled) .day {
   transform: translateY(-2px);
-  background: #d7e3ff;
+  background: var(--color-border);
 }
 
 .incomplete {
-  border-color: #ff9d43;
+  border-color: var(--color-warning);
 }
 
 .completed {
   border-color: #4caf50;
-  background: #e8f5e9;
+  background: var(--color-modal);
 }
 
 .today {
-  border: 2px solid #407bff;
+  border: 2px solid var(--color-primary);
   font-weight: 700;
 }
 
 .selected {
-  background: #407bff;
-  color: #ffffff;
-  border-color: #407bff;
+  background: var(--color-primary);
+  color: var(--color-button-text);
+  border-color: var(--color-primary);
 }
 
 .dayCell:hover:not(:disabled) .selected {
-  background: #3266db;
+  background: var(--color-primary);
 }
 
 .future {
   color: #9ca3af;
-  background: #f7f9ff;
+  background: var(--color-muted);
 }
 
 .dayCell:disabled {
@@ -134,15 +134,15 @@
 
 .percentage {
   font-size: 11px;
-  color: #407bff;
+  color: var(--color-primary);
 }
 
 .details {
   margin-top: 24px;
   padding: 20px;
-  border: 1px solid #d7e3ff;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--color-modal);
   box-shadow: 0 4px 12px rgba(64, 123, 255, 0.1);
 }
 
@@ -151,7 +151,7 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 16px;
-  color: #407bff;
+  color: var(--color-primary);
 }
 
 .detailsHeader h3 {
@@ -170,7 +170,7 @@
 }
 
 .detailRow strong {
-  color: #407bff;
+  color: var(--color-primary);
 }
 
 @media (max-width: 479px) {

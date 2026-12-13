@@ -7,7 +7,7 @@
   margin: 0 0 16px;
   font-size: 24px;
   font-weight: 500;
-  color: #2f2f2f;
+  color: var(--color-text);
 }
 
 .list {
@@ -19,7 +19,7 @@
   padding: 0 8px 0 0;
   margin: 0 0 16px;
   scrollbar-width: thin;
-  scrollbar-color: #9ebbff transparent;
+  scrollbar-color: var(--color-accent) transparent;
 }
 
 .item {
@@ -28,25 +28,25 @@
   gap: 12px;
   min-height: 52px;
   padding: 10px 0;
-  border-bottom: 1px solid #d7e3ff;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .glass {
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  color: #407bff;
+  color: var(--color-primary);
 }
 
 .amount {
   font-size: 18px;
-  color: #407bff;
+  color: var(--color-primary);
   white-space: nowrap;
 }
 
 .time {
   font-size: 12px;
-  color: #2f2f2f;
+  color: var(--color-text);
   white-space: nowrap;
 }
 
@@ -70,11 +70,11 @@
 }
 
 .editButton {
-  color: #407bff;
+  color: var(--color-primary);
 }
 
 .deleteButton {
-  color: #ef5050;
+  color: var(--color-error);
 }
 
 .editButton svg,
@@ -84,17 +84,17 @@
 }
 
 .editButton:hover {
-  background: #d7e3ff;
+  background: var(--color-border);
 }
 
 .deleteButton:hover {
-  background: #ffe4e4;
+  background: var(--color-surface);
 }
 
 .empty {
   padding: 24px 0;
   margin: 0;
-  color: #666666;
+  color: var(--color-text);
   font-size: 14px;
 }
 
@@ -102,13 +102,13 @@
   padding: 8px 0;
   border: none;
   background: transparent;
-  color: #407bff;
+  color: var(--color-primary);
   font-size: 16px;
   font-weight: 500;
 }
 
 .addButton:hover {
-  color: #3266db;
+  color: var(--color-primary);
   text-decoration: underline;
 }
 

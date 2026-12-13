@@ -1,37 +1,37 @@
+
 .container {
   width: 100%;
   max-width: 1440px;
   min-height: calc(100vh - 80px);
   margin: 0 auto;
-  padding: 32px 40px;
+  padding: 16px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 32px;
-  color: #2f2f2f;
+  gap: 24px;
+  color: var(--color-text);
 }
 
 .left {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 650px;
-  padding: 24px;
+  min-height: 0;
+  padding: 8px 0;
   border-radius: 16px;
   background: radial-gradient(
     ellipse at center,
-    #ecf5ff 0%,
-    #ffffff 72%
+    var(--color-surface) 0%,
+    var(--color-background) 72%
   );
 }
 
 .right {
   min-width: 0;
-  min-height: 650px;
-  padding: 32px 24px;
-  background: #ecf2ff;
+  padding: 24px 16px;
+  background: var(--color-surface);
   border-radius: 16px;
-  box-shadow: 0 6px 20px rgba(64, 123, 255, 0.08);
+  box-shadow: var(--shadow-card);
 }
 
 .statusContainer {
@@ -43,24 +43,30 @@
   min-height: 60vh;
   padding: 24px;
   text-align: center;
-  color: #407bff;
+  color: var(--color-primary);
 }
 
 .statusContainer p {
   margin: 0;
-  color: #2f2f2f;
+  color: var(--color-text);
 }
 
 .retryButton {
   padding: 12px 24px;
   border: none;
   border-radius: 10px;
-  background: #407bff;
-  color: #ffffff;
+  background: var(--color-primary);
+  color: var(--color-button-text);
+  transition: filter 200ms ease;
 }
 
 .retryButton:hover {
-  background: #3266db;
+  filter: brightness(1.1);
+}
+
+.retryButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
 }
 
 .spinner {
@@ -73,50 +79,61 @@
   }
 }
 
-@media (max-width: 1199px) {
+/* Fluid */
+@media (max-width: 319px) {
   .container {
-    padding: 24px;
-    gap: 24px;
+    padding: 8px;
+    gap: 16px;
   }
 
-  .left {
-    padding: 16px;
+  .right {
+    padding: 16px 8px;
   }
 }
 
-@media (max-width: 1023px) {
+/* Tablet */
+@media (min-width: 768px) {
   .container {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 768px;
+    max-width: 1024px;
+    padding: 24px 32px;
+    gap: 32px;
   }
 
   .left {
     min-height: 450px;
+    padding: 16px;
   }
 
   .right {
-    min-height: 0;
+    padding: 32px 24px;
   }
 }
 
-@media (max-width: 767px) {
+/* Desktop */
+@media (min-width: 1440px) {
   .container {
-    padding: 16px;
-    gap: 24px;
+    max-width: 1440px;
+    padding: 32px 40px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 32px;
   }
 
   .left {
-    min-height: 0;
-    padding: 8px 0;
+    min-height: 650px;
+    padding: 24px;
   }
 
   .right {
-    padding: 24px 16px;
+    min-height: 650px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation: none;
+  }
+
+  .retryButton {
+    transition: none;
   }
 }

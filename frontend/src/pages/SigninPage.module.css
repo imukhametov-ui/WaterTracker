@@ -4,6 +4,7 @@
   position: relative;
   padding: 0 16px;
   font-family: "Roboto", Arial, sans-serif;
+  color: var(--color-text);
 }
 
 .container {
@@ -16,7 +17,7 @@
 
 .title {
   margin: 0 0 16px;
-  color: #2f2f2f;
+  color: var(--color-text);
   font-size: 26px;
   font-weight: 500;
   line-height: 32px;
@@ -35,7 +36,7 @@
 }
 
 .label {
-  color: #2f2f2f;
+  color: var(--color-text);
   font-size: 18px;
   font-weight: 400;
   line-height: 24px;
@@ -46,14 +47,14 @@
   box-sizing: border-box;
   width: 100%;
   height: 44px;
-  border: 1px solid #d7e3ff;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
-  background-color: #ffffff;
+  background-color: var(--color-background);
 }
 
 .input {
   padding: 12px 10px;
-  color: #2f2f2f;
+  color: var(--color-text);
   font-family: inherit;
   font-size: 16px;
   outline: none;
@@ -61,12 +62,13 @@
 
 .input::placeholder,
 .passwordInput::placeholder {
-  color: #9ebbff;
+  color: var(--color-text);
+  opacity: 0.55;
 }
 
 .input:focus,
 .passwordWrapper:focus-within {
-  border-color: #407bff;
+  border-color: var(--color-primary);
 }
 
 .passwordWrapper {
@@ -82,9 +84,17 @@
   border: none;
   background: transparent;
   outline: none;
-  color: #2f2f2f;
+  color: var(--color-text);
   font-family: inherit;
   font-size: 16px;
+}
+
+.input:-webkit-autofill,
+.passwordInput:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px
+    var(--color-background) inset;
+  -webkit-text-fill-color: var(--color-text);
+  caret-color: var(--color-text);
 }
 
 .eyeButton {
@@ -109,30 +119,37 @@
   padding: 10px 30px;
   border: none;
   border-radius: 10px;
-  background-color: #407bff;
+  background-color: var(--color-primary);
   box-shadow: 0 4px 8px rgba(64, 123, 255, 0.34);
-  color: #ffffff;
+  color: var(--color-button-text);
   font-family: inherit;
   font-size: 18px;
   font-weight: 500;
   line-height: 24px;
   cursor: pointer;
+  transition: filter 150ms ease;
 }
 
-.submitButton:hover {
-  background-color: #3369df;
+.submitButton:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.submitButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .signupLink {
   display: inline-block;
   margin-top: 16px;
-  color: #407bff;
+  color: var(--color-primary);
   font-size: 16px;
   line-height: 20px;
   text-decoration: none;
 }
 
 .signupLink:hover {
+  color: var(--color-warning);
   text-decoration: underline;
 }
 

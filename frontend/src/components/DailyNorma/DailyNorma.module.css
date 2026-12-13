@@ -1,11 +1,12 @@
 .container {
   width: fit-content;
   min-width: 164px;
+  max-width: 100%;
   padding: 12px 20px;
-  border: 1px solid #ecf2ff;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
-  background-color: #ffffff;
-  box-shadow: 0 4px 8px rgba(64, 123, 255, 0.1);
+  background-color: var(--color-background);
+  box-shadow: var(--shadow-card);
 }
 
 .title {
@@ -13,7 +14,7 @@
   font-size: 18px;
   font-weight: 500;
   line-height: 1.33;
-  color: #2f2f2f;
+  color: var(--color-text);
 }
 
 .content {
@@ -25,7 +26,7 @@
 .value {
   font-size: 24px;
   font-weight: 700;
-  color: #407bff;
+  color: var(--color-primary);
 }
 
 .editButton {
@@ -33,15 +34,22 @@
   border: none;
   background: transparent;
   font-size: 16px;
-  color: #8baaff;
+  color: var(--color-primary);
   transition: color 150ms ease;
 }
 
 .editButton:hover {
-  color: #407bff;
+  color: var(--color-warning);
 }
 
 .editButton:focus-visible {
-  outline: 2px solid #407bff;
+  outline: 2px solid var(--color-primary);
   border-radius: 4px;
+}
+
+@media (max-width: 319px) {
+  .container {
+    min-width: 0;
+    padding: 12px;
+  }
 }
