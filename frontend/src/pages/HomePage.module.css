@@ -109,12 +109,31 @@
   }
 }
 
-/* Desktop */
+/* Small desktop and laptops */
+@media (min-width: 1024px) {
+  .container {
+    max-width: 1440px;
+    padding: 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .left {
+    min-height: 600px;
+    padding: 16px;
+  }
+
+  .right {
+    min-height: 600px;
+    padding: 24px 16px;
+  }
+}
+
+/* Large desktop */
 @media (min-width: 1440px) {
   .container {
     max-width: 1440px;
     padding: 32px 40px;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 32px;
   }
 
@@ -125,6 +144,7 @@
 
   .right {
     min-height: 650px;
+    padding: 32px 24px;
   }
 }
 
