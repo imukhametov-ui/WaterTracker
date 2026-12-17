@@ -41,7 +41,8 @@ export const swaggerDocument = {
           password: {
             type: "string",
             minLength: 8,
-            maxLength: 72,
+            maxLength: 64,
+            description: "Maximum 72 UTF-8 bytes (bcrypt limit)",
             format: "password",
           },
         },
@@ -60,8 +61,112 @@ export const swaggerDocument = {
           id: { type: "string", format: "uuid" },
           name: { type: "string" },
           email: { type: "string", format: "email" },
+          gender: { type: "string", nullable: true, enum: ["male", "female", null] },
+          weight: { type: "number", nullable: true },
+          activity: { type: "string", nullable: true, description: "Activity hours stored as a string" },
+          avatarUrl: { type: "string", format: "uri", nullable: true },
+          dailyNorm: { type: "integer", minimum: 1, maximum: 15000, default: 2000 },
+          updatedAt: { type: "string", format: "date-time" },
           createdAt: { type: "string", format: "date-time" },
         },
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 64,
+            "description": "Maximum 72 UTF-8 bytes"
+          },
+          "confirmPassword": {
+            "type": "string",
+            "format": "password",
+            "description": "Must match newPassword"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword",
+          "confirmPassword"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateDailyNormRequest": {
+        "type": "object",
+        "properties": {
+          "dailyNorm": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 15000,
+            "example": 2000
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ]
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "example": 75
+          },
+          "activity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 24,
+            "example": 1
+          }
+        },
+        "required": [
+          "dailyNorm"
+        ],
+        "additionalProperties": false
+      },
+      "AvatarRequest": {
+        "type": "object",
+        "properties": {
+          "avatar": {
+            "type": "string",
+            "format": "binary",
+            "description": "JPEG, PNG or WebP; maximum 5 MB"
+          }
+        },
+        "required": [
+          "avatar"
+        ]
       },
       WaterRecord: {
         type: "object",
@@ -92,6 +197,13 @@ export const swaggerDocument = {
   },
 
   paths: {
+    "/api/health": {
+      get: {
+        tags: ["Health"],
+        summary: "Check API health",
+        responses: { "200": { description: "API is healthy" } },
+      },
+    },
     "/api/auth/register": {
       post: {
         tags: ["Authentication"],
@@ -224,6 +336,278 @@ export const swaggerDocument = {
       },
     },
 
+    "/api/users/profile": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get user profile",
+        "description": "Returns the authenticated user profile.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get user profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update user profile",
+        "description": "Update at least one field. Requires Origin matching CLIENT_URL.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Profile updated successfully"
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "403": {
+            "description": "Forbidden origin"
+          },
+          "409": {
+            "description": "Email already exists"
+          }
+        }
+      }
+    },
+    "/api/users/password": {
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Change password",
+        "description": "Current password must be correct. New password must differ from current password and match confirmation. Requires Origin matching CLIENT_URL.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Password changed successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "403": {
+            "description": "Forbidden origin"
+          },
+          "409": {
+            "description": "Password change conflict"
+          }
+        }
+      }
+    },
+    "/api/users/daily-norm": {
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update daily water norm",
+        "description": "Daily norm in milliliters; activity in hours. Requires Origin matching CLIENT_URL.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDailyNormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Daily water norm updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Daily water norm updated successfully"
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "403": {
+            "description": "Forbidden origin"
+          }
+        }
+      }
+    },
+    "/api/users/avatar": {
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Upload or replace avatar",
+        "description": "Upload one JPEG, PNG or WebP file up to 5 MB. Image is optimized to 256 × 256 WebP. Requires Origin matching CLIENT_URL.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AvatarRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Avatar updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Avatar updated successfully"
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "403": {
+            "description": "Forbidden origin"
+          },
+          "409": {
+            "description": "Avatar update conflict"
+          },
+          "502": {
+            "description": "Cloudinary upload failed"
+          }
+        }
+      }
+    },
     "/api/water-records": {
       post: {
         tags: ["Water Records"],

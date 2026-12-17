@@ -1,3 +1,4 @@
+
 import type { Request, Response, RequestHandler } from "express";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -6,9 +7,13 @@ import { prisma } from "../config/prisma.js";
 import { env } from "../config/env.js";
 import { registerSchema, loginSchema } from "../validators/auth.validator.js";
 import { AUTH_COOKIE_NAME, authCookieOptions } from "../config/auth-cookie.js";
+import { userProfileSelect } from "./user.controller.js";
 
 // REGISTER
-export async function register(req: Request, res: Response): Promise<void> {
+export async function register(
+  req: Request,
+  res: Response
+): Promise<void> {
   const validation = registerSchema.safeParse(req.body);
 
   if (!validation.success) {
@@ -30,12 +35,7 @@ export async function register(req: Request, res: Response): Promise<void> {
         email,
         passwordHash,
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        createdAt: true,
-      },
+      select: userProfileSelect,
     });
 
     res.status(201).json({
@@ -58,7 +58,10 @@ export async function register(req: Request, res: Response): Promise<void> {
 }
 
 // LOGIN
-export async function login(req: Request, res: Response): Promise<void> {
+export async function login(
+  req: Request,
+  res: Response
+): Promise<void> {
   const validation = loginSchema.safeParse(req.body);
 
   if (!validation.success) {
@@ -73,6 +76,10 @@ export async function login(req: Request, res: Response): Promise<void> {
 
   const user = await prisma.user.findUnique({
     where: { email },
+    select: {
+      ...userProfileSelect,
+      passwordHash: true,
+    },
   });
 
   if (!user) {
@@ -82,7 +89,10 @@ export async function login(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+  const isPasswordValid = await bcrypt.compare(
+    password,
+    user.passwordHash
+  );
 
   if (!isPasswordValid) {
     res.status(401).json({
@@ -91,23 +101,26 @@ export async function login(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const token = jwt.sign({ userId: user.id }, env.JWT_SECRET, {
-    expiresIn: "1h",
-    algorithm: "HS256",
-  });
+  const token = jwt.sign(
+    { userId: user.id },
+    env.JWT_SECRET,
+    {
+      expiresIn: "1h",
+      algorithm: "HS256",
+    }
+  );
 
   res.cookie(AUTH_COOKIE_NAME, token, authCookieOptions);
 
+  const { passwordHash: _passwordHash, ...profile } = user;
+
   res.status(200).json({
     message: "Login successful",
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-    },
+    user: profile,
   });
 }
 
+// LOGOUT
 export const logout: RequestHandler = (_req, res) => {
   res.clearCookie(AUTH_COOKIE_NAME, {
     path: authCookieOptions.path,
