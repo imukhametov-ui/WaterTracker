@@ -10,7 +10,13 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  gender: "male" | "female" | null;
+  weight: number | null;
+  activity: string | null;
+  avatarUrl: string | null;
+  dailyNorm: number;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 interface RegisterInput {

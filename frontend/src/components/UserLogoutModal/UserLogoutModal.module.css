@@ -1,0 +1,140 @@
+.modal {
+  width: calc(100% - 32px);
+  max-width: 592px;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 32px 24px;
+  overflow-y: auto;
+
+  border: none;
+  border-radius: 10px;
+
+  background: var(--color-modal);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+}
+
+.modal::backdrop {
+  background: var(--color-overlay);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 500;
+}
+
+.closeButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.description {
+  margin: 0 0 24px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 24px;
+}
+
+.cancelButton,
+.logoutButton {
+  min-width: 160px;
+  min-height: 44px;
+  padding: 10px 24px;
+
+  border: none;
+  border-radius: 10px;
+
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+
+  transition: opacity 200ms ease;
+}
+
+.cancelButton {
+  background: var(--color-secondary);
+  color: var(--color-primary);
+}
+
+.logoutButton {
+  background: var(--color-error);
+  color: var(--color-button-text);
+}
+
+.cancelButton:hover:not(:disabled),
+.logoutButton:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.closeButton:hover:not(:disabled) {
+  color: var(--color-warning);
+}
+
+.cancelButton:disabled,
+.logoutButton:disabled,
+.closeButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.cancelButton:focus-visible,
+.logoutButton:focus-visible,
+.closeButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.error {
+  margin: 0 0 16px;
+  color: var(--color-error);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@media (max-width: 767px) {
+  .modal {
+    max-width: 400px;
+    padding: 32px 12px;
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+    gap: 16px;
+  }
+
+  .cancelButton,
+  .logoutButton {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cancelButton,
+  .logoutButton {
+    transition: none;
+  }
+}

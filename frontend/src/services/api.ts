@@ -36,9 +36,16 @@ async function request<T>(
   const url = `${BASE_URL.replace(/\/$/, "")}/${endpoint.replace(/^\//, "")}`;
 
   const requestHeaders = new Headers(headers);
+  const isFormData = body instanceof FormData;
 
-  if (body !== undefined) {
+  let requestBody: BodyInit | undefined;
+
+  if (isFormData) {
+    requestHeaders.delete("Content-Type");
+    requestBody = body;
+  } else if (body !== undefined) {
     requestHeaders.set("Content-Type", "application/json");
+    requestBody = JSON.stringify(body);
   }
 
   let response: Response;
@@ -48,7 +55,7 @@ async function request<T>(
       method,
       credentials: "include",
       headers: requestHeaders,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: requestBody,
     });
   } catch {
     throw new ApiRequestError("Network error. Please try again.");
