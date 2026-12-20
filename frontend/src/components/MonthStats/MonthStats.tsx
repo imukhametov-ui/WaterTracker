@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import {
   addMonths,
@@ -117,7 +118,7 @@ export default function MonthStats({
         </div>
       </div>
 
-      <div className={css.calendar}>
+      <div className={css.calendar} translate="no">
         {weekDays.map((day) => (
           <span key={day} className={css.weekDay}>
             {day}
@@ -176,7 +177,7 @@ export default function MonthStats({
                 }
               >
                 <span className={dayClass}>
-                  {day}
+                  {String(day)}
                 </span>
 
                 <span className={css.percentage}>
@@ -203,24 +204,30 @@ export default function MonthStats({
 
           <div className={css.detailRow}>
             <span>Daily norma:</span>
-            <strong>{dailyNorm} ml</strong>
+            <strong translate="no">
+              {`${dailyNorm} ml`}
+            </strong>
           </div>
 
           <div className={css.detailRow}>
             <span>Water consumed:</span>
-            <strong>{selectedStats.total} ml</strong>
+            <strong translate="no">
+              {`${selectedStats.total} ml`}
+            </strong>
           </div>
 
           <div className={css.detailRow}>
-            <span>Daily goal:</span>
-            <strong>
-              {getPercentage(selectedStats.total)}%
+            <span>Daily progress:</span>
+            <strong translate="no">
+              {`${getPercentage(selectedStats.total)}%`}
             </strong>
           </div>
 
           <div className={css.detailRow}>
             <span>Water entries:</span>
-            <strong>{selectedStats.count}</strong>
+            <strong translate="no">
+              {String(selectedStats.count)}
+            </strong>
           </div>
         </div>
       )}

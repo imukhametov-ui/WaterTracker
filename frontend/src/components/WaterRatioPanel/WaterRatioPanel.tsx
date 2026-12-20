@@ -1,3 +1,4 @@
+
 import css from "./WaterRatioPanel.module.css";
 
 interface WaterRatioPanelProps {
@@ -39,15 +40,15 @@ export default function WaterRatioPanel({
             />
           </div>
 
-          <div className={css.labels}>
+          <div className={css.labels} translate="no">
             <span>0%</span>
             <span>50%</span>
             <span>100%</span>
           </div>
 
-          <p className={css.summary}>
-            {totalAmount} / {dailyNorm} ml
-            <strong>{percentage}%</strong>
+          <p className={css.summary} translate="no">
+            <span>{`${totalAmount} / ${dailyNorm} ml`}</span>
+            <strong>{`${percentage}%`}</strong>
           </p>
         </div>
 

@@ -1,3 +1,4 @@
+
 import { useId } from "react";
 import css from "./WaterBottle.module.css";
 
@@ -180,8 +181,9 @@ export default function WaterBottle({
             fill="var(--bottle-label-text)"
             fontSize="24"
             fontWeight="700"
+            className="notranslate"
           >
-            {Math.min(100, percentage)}%
+            {`${Math.min(100, percentage)}%`}
           </text>
 
           <text
@@ -191,7 +193,7 @@ export default function WaterBottle({
             fill="var(--bottle-label-text)"
             fontSize="12"
           >
-            Daily goal
+            Progress
           </text>
         </svg>
 
@@ -246,13 +248,19 @@ export default function WaterBottle({
                 />
               </svg>
 
-              <span className={css.excessPercentage}>
-                +{excessPercentage}%
+              <span
+                className={css.excessPercentage}
+                translate="no"
+              >
+                {`+${excessPercentage}%`}
               </span>
             </div>
 
-            <strong className={css.excessAmount}>
-              +{excessAmount} ml
+            <strong
+              className={css.excessAmount}
+              translate="no"
+            >
+              {`+${excessAmount} ml`}
             </strong>
 
             <span className={css.excessLabel}>

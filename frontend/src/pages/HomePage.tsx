@@ -1,7 +1,9 @@
+
 import { useEffect, useState } from "react";
 import { RefreshCw, AlertCircle } from "lucide-react";
 
 import DailyNorma from "../components/DailyNorma/DailyNorma";
+import DailyNormaModal from "../components/DailyNormaModal/DailyNormaModal";
 import WaterBottle from "../components/WaterBottle/WaterBottle";
 import WaterRatioPanel from "../components/WaterRatioPanel/WaterRatioPanel";
 import TodayList from "../components/TodayList/TodayList";
@@ -9,20 +11,29 @@ import WaterModal from "../components/WaterModal/WaterModal";
 import DeleteWaterModal from "../components/DeleteWaterModal/DeleteWaterModal";
 import MonthStats from "../components/MonthStats/MonthStats";
 
+import { useAppSelector } from "../redux/hooks";
 import { waterRecordsApi } from "../services/waterRecords";
 import type { WaterRecord } from "../services/waterRecords";
 
 import css from "./HomePage.module.css";
 
-const DAILY_NORM = 1500;
+const DEFAULT_DAILY_NORM = 2000;
 
 type ModalState =
+  | { type: "dailyNorm" }
   | { type: "add" }
   | { type: "edit"; record: WaterRecord }
   | { type: "delete"; record: WaterRecord }
   | null;
 
 export default function HomePage() {
+  const user = useAppSelector((state) => state.auth.user);
+
+  const dailyNorm =
+    user?.dailyNorm && user.dailyNorm > 0
+      ? user.dailyNorm
+      : DEFAULT_DAILY_NORM;
+
   const [records, setRecords] = useState<WaterRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -91,6 +102,10 @@ export default function HomePage() {
 
   function openAddModal() {
     setModal({ type: "add" });
+  }
+
+  function openDailyNormModal() {
+    setModal({ type: "dailyNorm" });
   }
 
   function closeModal() {
@@ -173,16 +188,19 @@ export default function HomePage() {
   return (
     <main className={css.container}>
       <div className={css.left}>
-        <DailyNorma dailyNorm={DAILY_NORM} />
+        <DailyNorma
+          dailyNorm={dailyNorm}
+          onEdit={openDailyNormModal}
+        />
 
         <WaterBottle
           totalAmount={totalAmount}
-          dailyNorm={DAILY_NORM}
+          dailyNorm={dailyNorm}
         />
 
         <WaterRatioPanel
           totalAmount={totalAmount}
-          dailyNorm={DAILY_NORM}
+          dailyNorm={dailyNorm}
           onAddWater={openAddModal}
         />
       </div>
@@ -201,9 +219,13 @@ export default function HomePage() {
 
         <MonthStats
           records={records}
-          dailyNorm={DAILY_NORM}
+          dailyNorm={dailyNorm}
         />
       </div>
+
+      {modal?.type === "dailyNorm" && (
+        <DailyNormaModal onClose={closeModal} />
+      )}
 
       {(modal?.type === "add" ||
         modal?.type === "edit") && (
