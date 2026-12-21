@@ -1,3 +1,4 @@
+
 import { api } from "./api";
 
 export interface WaterRecord {
@@ -5,6 +6,7 @@ export interface WaterRecord {
   userId: string;
   amount: number;
   createdAt: string;
+  consumedAt: string;
 }
 
 export interface WaterRecordsResponse {
@@ -34,13 +36,23 @@ export const waterRecordsApi = {
   getToday: () =>
     api.get<TodayWaterResponse>(`${ENDPOINT}/today`),
 
-  create: (amount: number) =>
-    api.post<WaterRecordResponse>(ENDPOINT, { amount }),
+  create: (amount: number, consumedAt?: string) =>
+    api.post<WaterRecordResponse>(ENDPOINT, {
+      amount,
+      ...(consumedAt !== undefined && { consumedAt }),
+    }),
 
-  update: (id: string, amount: number) =>
+  update: (
+    id: string,
+    amount?: number,
+    consumedAt?: string
+  ) =>
     api.patch<WaterRecordResponse>(
       `${ENDPOINT}/${id}`,
-      { amount }
+      {
+        ...(amount !== undefined && { amount }),
+        ...(consumedAt !== undefined && { consumedAt }),
+      }
     ),
 
   remove: (id: string) =>

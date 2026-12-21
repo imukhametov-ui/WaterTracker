@@ -44,14 +44,15 @@ export default function TodayList({
 
               <time
                 className={css.time}
-                dateTime={record.createdAt}
+                dateTime={
+                  record.consumedAt ?? record.createdAt
+                }
               >
                 {new Date(
-                  record.createdAt
+                  record.consumedAt ?? record.createdAt
                 ).toLocaleTimeString("en-GB", {
                   hour: "2-digit",
                   minute: "2-digit",
-                  timeZone: "UTC",
                 })}
               </time>
 

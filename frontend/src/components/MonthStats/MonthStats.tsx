@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import {
   addMonths,
@@ -30,7 +29,7 @@ export default function MonthStats({
   records,
   dailyNorm,
 }: MonthStatsProps) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = format(new Date(), "yyyy-MM-dd");
 
   const [currentMonth, setCurrentMonth] = useState(
     () => new Date(`${today}T12:00:00`)
@@ -51,9 +50,10 @@ export default function MonthStats({
   >();
 
   for (const record of records) {
-    const date = new Date(record.createdAt)
-      .toISOString()
-      .slice(0, 10);
+    const date = format(
+      new Date(record.consumedAt ?? record.createdAt),
+      "yyyy-MM-dd"
+    );
 
     const previous = dailyStats.get(date) ?? {
       total: 0,

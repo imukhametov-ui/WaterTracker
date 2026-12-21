@@ -10,7 +10,6 @@ export const createWaterRecord: RequestHandler = async (req, res, next) => {
   try {
     const result = createWaterRecordSchema.safeParse(req.body);
 
-
     if (!result.success) {
       res.status(400).json({
         message: "Invalid water record data",
@@ -32,6 +31,9 @@ export const createWaterRecord: RequestHandler = async (req, res, next) => {
       data: {
         amount: result.data.amount,
         userId,
+        consumedAt: result.data.consumedAt
+          ? new Date(result.data.consumedAt)
+          : new Date(),
       },
     });
 
@@ -43,18 +45,24 @@ export const createWaterRecord: RequestHandler = async (req, res, next) => {
     next(error);
   }
 };
+
 export const getWaterRecords: RequestHandler = async (req, res, next) => {
   try {
     const userId = res.locals.userId as string | undefined;
 
     if (!userId) {
-      res.status(401).json({ message: "Authentication required" });
+      res.status(401).json({
+        message: "Authentication required",
+      });
       return;
     }
 
     const waterRecords = await prisma.waterRecord.findMany({
       where: { userId },
-      orderBy: { createdAt: "desc" },
+      orderBy: [
+        { consumedAt: "desc" },
+        { createdAt: "desc" },
+      ],
     });
 
     res.status(200).json({
@@ -64,19 +72,24 @@ export const getWaterRecords: RequestHandler = async (req, res, next) => {
     next(error);
   }
 };
+
 export const updateWaterRecord: RequestHandler = async (req, res, next) => {
   try {
     const userId = res.locals.userId as string | undefined;
 
     if (!userId) {
-      res.status(401).json({ message: "Authentication required" });
+      res.status(401).json({
+        message: "Authentication required",
+      });
       return;
     }
 
     const id = req.params.id;
 
     if (typeof id !== "string") {
-      res.status(400).json({ message: "Invalid record ID" });
+      res.status(400).json({
+        message: "Invalid record ID",
+      });
       return;
     }
 
@@ -90,13 +103,22 @@ export const updateWaterRecord: RequestHandler = async (req, res, next) => {
       return;
     }
 
+    const { amount, consumedAt } = validation.data;
+
     const result = await prisma.waterRecord.updateMany({
       where: { id, userId },
-      data: { amount: validation.data.amount },
+      data: {
+        ...(amount !== undefined && { amount }),
+        ...(consumedAt !== undefined && {
+          consumedAt: new Date(consumedAt),
+        }),
+      },
     });
 
     if (result.count === 0) {
-      res.status(404).json({ message: "Water record not found" });
+      res.status(404).json({
+        message: "Water record not found",
+      });
       return;
     }
 
@@ -112,19 +134,24 @@ export const updateWaterRecord: RequestHandler = async (req, res, next) => {
     next(error);
   }
 };
+
 export const deleteWaterRecord: RequestHandler = async (req, res, next) => {
   try {
     const userId = res.locals.userId as string | undefined;
 
     if (!userId) {
-      res.status(401).json({ message: "Authentication required" });
+      res.status(401).json({
+        message: "Authentication required",
+      });
       return;
     }
 
     const id = req.params.id;
 
     if (typeof id !== "string") {
-      res.status(400).json({ message: "Invalid record ID" });
+      res.status(400).json({
+        message: "Invalid record ID",
+      });
       return;
     }
 
@@ -133,7 +160,9 @@ export const deleteWaterRecord: RequestHandler = async (req, res, next) => {
     });
 
     if (result.count === 0) {
-      res.status(404).json({ message: "Water record not found" });
+      res.status(404).json({
+        message: "Water record not found",
+      });
       return;
     }
 
@@ -144,12 +173,15 @@ export const deleteWaterRecord: RequestHandler = async (req, res, next) => {
     next(error);
   }
 };
+
 export const getTodayWaterTotal: RequestHandler = async (req, res, next) => {
   try {
     const userId = res.locals.userId as string | undefined;
 
     if (!userId) {
-      res.status(401).json({ message: "Authentication required" });
+      res.status(401).json({
+        message: "Authentication required",
+      });
       return;
     }
 
@@ -169,7 +201,7 @@ export const getTodayWaterTotal: RequestHandler = async (req, res, next) => {
     const result = await prisma.waterRecord.aggregate({
       where: {
         userId,
-        createdAt: {
+        consumedAt: {
           gte: startOfDay,
           lt: endOfDay,
         },
