@@ -25,12 +25,14 @@ model User {
 }
 
 model WaterRecord {
-  id        String   @id @default(uuid())
-  userId    String
-  amount    Int
-  createdAt DateTime @default(now())
+  id         String   @id @default(uuid())
+  userId     String
+  amount     Int
+  createdAt  DateTime @default(now())
+  consumedAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  @@index([userId, consumedAt])
 }

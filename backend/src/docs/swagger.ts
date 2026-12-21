@@ -176,20 +176,47 @@ export const swaggerDocument = {
           amount: {
             type: "integer",
             minimum: 1,
+            maximum: 5000,
             example: 250,
             description: "Amount of water in milliliters",
           },
           createdAt: { type: "string", format: "date-time" },
+          consumedAt: { type: "string", format: "date-time" },
         },
       },
       WaterRecordRequest: {
         type: "object",
         required: ["amount"],
+        additionalProperties: false,
         properties: {
           amount: {
             type: "integer",
             minimum: 1,
+            maximum: 5000,
             example: 250,
+          },
+          consumedAt: {
+            type: "string",
+            format: "date-time",
+            description: "ISO 8601 with timezone; cannot be in the future. Defaults to current time.",
+          },
+        },
+      },
+      UpdateWaterRecordRequest: {
+        type: "object",
+        additionalProperties: false,
+        minProperties: 1,
+        properties: {
+          amount: {
+            type: "integer",
+            minimum: 1,
+            maximum: 5000,
+            example: 350,
+          },
+          consumedAt: {
+            type: "string",
+            format: "date-time",
+            description: "ISO 8601 with timezone; cannot be in the future.",
           },
         },
       },
@@ -650,6 +677,7 @@ export const swaggerDocument = {
       get: {
         tags: ["Water Records"],
         summary: "Get water consumption history",
+        description: "Returns records ordered by consumption time, newest first.",
         security: [{ cookieAuth: [] }],
         responses: {
           "200": {
@@ -680,7 +708,7 @@ export const swaggerDocument = {
       get: {
         tags: ["Water Records"],
         summary: "Get total water consumption for today",
-        description: "Calculates today's water consumption in UTC.",
+        description: "Calculates today's water consumption in UTC using consumedAt.",
         security: [{ cookieAuth: [] }],
         responses: {
           "200": {
@@ -715,7 +743,7 @@ export const swaggerDocument = {
       patch: {
         tags: ["Water Records"],
         summary: "Update a water consumption record",
-        description: "Only the record owner can update the record.",
+        description: "Only the record owner can update the amount, consumption time, or both.",
         security: [{ cookieAuth: [] }],
         parameters: [
           {
@@ -734,7 +762,7 @@ export const swaggerDocument = {
           content: {
             "application/json": {
               schema: {
-                $ref: "#/components/schemas/WaterRecordRequest",
+                $ref: "#/components/schemas/UpdateWaterRecordRequest",
               },
             },
           },

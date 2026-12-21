@@ -1,6 +1,6 @@
-
 import { useEffect, useState } from "react";
 import { RefreshCw, AlertCircle } from "lucide-react";
+import { format } from "date-fns";
 
 import DailyNorma from "../components/DailyNorma/DailyNorma";
 import DailyNormaModal from "../components/DailyNormaModal/DailyNormaModal";
@@ -26,6 +26,28 @@ type ModalState =
   | { type: "delete"; record: WaterRecord }
   | null;
 
+function getLocalDate(date: Date): string {
+  return format(date, "yyyy-MM-dd");
+}
+
+function getConsumptionTime(record: WaterRecord): number {
+  return new Date(
+    record.consumedAt ?? record.createdAt
+  ).getTime();
+}
+
+function sortRecords(
+  records: WaterRecord[]
+): WaterRecord[] {
+  return [...records].sort(
+    (first, second) =>
+      getConsumptionTime(second) -
+        getConsumptionTime(first) ||
+      new Date(second.createdAt).getTime() -
+        new Date(first.createdAt).getTime()
+  );
+}
+
 export default function HomePage() {
   const user = useAppSelector((state) => state.auth.user);
 
@@ -39,13 +61,14 @@ export default function HomePage() {
   const [error, setError] = useState("");
   const [modal, setModal] = useState<ModalState>(null);
   const [reloadKey, setReloadKey] = useState(0);
+
   const [today, setToday] = useState(
-    () => new Date().toISOString().slice(0, 10)
+    () => getLocalDate(new Date())
   );
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setToday(new Date().toISOString().slice(0, 10));
+      setToday(getLocalDate(new Date()));
     }, 30000);
 
     return () => window.clearInterval(timer);
@@ -58,7 +81,7 @@ export default function HomePage() {
       .getAll()
       .then((response) => {
         if (active) {
-          setRecords(response.waterRecords);
+          setRecords(sortRecords(response.waterRecords));
           setError("");
         }
       })
@@ -84,9 +107,9 @@ export default function HomePage() {
 
   const todayRecords = records.filter(
     (record) =>
-      new Date(record.createdAt)
-        .toISOString()
-        .slice(0, 10) === today
+      getLocalDate(
+        new Date(record.consumedAt ?? record.createdAt)
+      ) === today
   );
 
   const totalAmount = todayRecords.reduce(
@@ -101,6 +124,7 @@ export default function HomePage() {
   }
 
   function openAddModal() {
+    setToday(getLocalDate(new Date()));
     setModal({ type: "add" });
   }
 
@@ -112,11 +136,15 @@ export default function HomePage() {
     setModal(null);
   }
 
-  async function handleSave(amount: number) {
+  async function handleSave(
+    amount: number,
+    consumedAt: string
+  ) {
     if (modal?.type === "edit") {
       const response = await waterRecordsApi.update(
         modal.record.id,
-        amount
+        amount,
+        consumedAt
       );
 
       const updatedRecord = response.waterRecord;
@@ -127,20 +155,34 @@ export default function HomePage() {
       }
 
       setRecords((previous) =>
-        previous.map((record) =>
-          record.id === updatedRecord.id
-            ? updatedRecord
-            : record
+        sortRecords(
+          previous.map((record) =>
+            record.id === updatedRecord.id
+              ? updatedRecord
+              : record
+          )
         )
       );
     } else if (modal?.type === "add") {
-      const response = await waterRecordsApi.create(amount);
+      const response = await waterRecordsApi.create(
+        amount,
+        consumedAt
+      );
 
-      setRecords((previous) => [
-        response.waterRecord,
-        ...previous,
-      ]);
+      if (!response.waterRecord) {
+        retry();
+        return;
+      }
+
+      setRecords((previous) =>
+        sortRecords([
+          response.waterRecord,
+          ...previous,
+        ])
+      );
     }
+
+    setToday(getLocalDate(new Date()));
   }
 
   async function handleDelete() {
@@ -162,6 +204,7 @@ export default function HomePage() {
           size={32}
           className={css.spinner}
         />
+
         <p>Loading your water records...</p>
       </main>
     );
@@ -235,6 +278,7 @@ export default function HomePage() {
               ? modal.record
               : null
           }
+          previousRecord={todayRecords[0] ?? null}
           onClose={closeModal}
           onSave={handleSave}
         />
