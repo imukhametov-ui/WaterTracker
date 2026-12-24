@@ -1,12 +1,21 @@
 
 import type { Request, Response, RequestHandler } from "express";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
 import { Prisma } from "../generated/prisma/client.js";
 import { prisma } from "../config/prisma.js";
-import { env } from "../config/env.js";
 import { registerSchema, loginSchema } from "../validators/auth.validator.js";
-import { AUTH_COOKIE_NAME, authCookieOptions } from "../config/auth-cookie.js";
+import {
+  AUTH_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+  authCookieOptions,
+  refreshCookieOptions,
+} from "../config/auth-cookie.js";
+import {
+  createSession,
+  refreshSession,
+  revokeSession,
+} from "../services/token.service.js";
+
 import { userProfileSelect } from "./user.controller.js";
 
 // REGISTER
@@ -101,33 +110,94 @@ export async function login(
     return;
   }
 
-  const token = jwt.sign(
-    { userId: user.id },
-    env.JWT_SECRET,
+    const session = await createSession(user.id);
+
+  res.clearCookie(
+    AUTH_COOKIE_NAME,
+    authCookieOptions
+  );
+
+  res.cookie(
+    REFRESH_COOKIE_NAME,
+    session.refreshToken,
     {
-      expiresIn: "1h",
-      algorithm: "HS256",
+      ...refreshCookieOptions,
+      expires: session.expiresAt,
     }
   );
 
-  res.cookie(AUTH_COOKIE_NAME, token, authCookieOptions);
-
   const { passwordHash: _passwordHash, ...profile } = user;
+
+  res.set("Cache-Control", "no-store");
 
   res.status(200).json({
     message: "Login successful",
     user: profile,
+    accessToken: session.accessToken,
   });
 }
+// REFRESH TOKEN
+export const refresh: RequestHandler = async (req, res) => {
+  const token = req.cookies?.[REFRESH_COOKIE_NAME];
+
+  if (typeof token !== "string" || !token) {
+    res.status(401).json({
+      message: "Refresh token required",
+    });
+    return;
+  }
+
+  const session = await refreshSession(token);
+
+  if (!session) {
+    res.status(401).json({
+      message: "Invalid or expired refresh token",
+    });
+    return;
+  }
+
+  res.cookie(
+    REFRESH_COOKIE_NAME,
+    session.refreshToken,
+    {
+      ...refreshCookieOptions,
+      expires: session.expiresAt,
+    }
+  );
+
+  res.set("Cache-Control", "no-store");
+
+  res.status(200).json({
+    message: "Token refreshed successfully",
+    accessToken: session.accessToken,
+  });
+};
 
 // LOGOUT
-export const logout: RequestHandler = (_req, res) => {
-  res.clearCookie(AUTH_COOKIE_NAME, {
-    path: authCookieOptions.path,
-    httpOnly: authCookieOptions.httpOnly,
-    secure: authCookieOptions.secure,
-    sameSite: authCookieOptions.sameSite,
-  });
+export const logout: RequestHandler = async (req, res) => {
+  const refreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
+
+  const accessToken = req
+    .get("Authorization")
+    ?.match(/^Bearer\s+(\S+)$/i)?.[1];
+
+  if (typeof refreshToken === "string" && refreshToken) {
+    await revokeSession(refreshToken);
+  }
+
+  if (accessToken) {
+    await revokeSession(accessToken, "access");
+  }
+
+  res.clearCookie(
+    REFRESH_COOKIE_NAME,
+    refreshCookieOptions
+  );
+
+  res.clearCookie(
+    AUTH_COOKIE_NAME,
+    authCookieOptions
+  );
 
   res.status(200).json({
     message: "Logout successful",

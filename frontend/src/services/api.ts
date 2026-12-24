@@ -14,6 +14,31 @@ export class ApiRequestError extends Error implements ApiError {
 }
 
 const BASE_URL = import.meta.env.VITE_API_URL;
+const ACCESS_TOKEN_KEY = "watertracker_access_token";
+
+let refreshPromise: Promise<string | null> | null = null;
+let authGeneration = 0;
+
+export function getAccessToken(): string | null {
+  return localStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
+export function setAccessToken(token: string): void {
+  authGeneration += 1;
+  localStorage.setItem(ACCESS_TOKEN_KEY, token);
+}
+
+export function clearAccessToken(): void {
+  authGeneration += 1;
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+}
+
+const AUTH_ENDPOINTS = new Set([
+  "/api/auth/register",
+  "/api/auth/login",
+  "/api/auth/refresh",
+  "/api/auth/logout",
+]);
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
@@ -23,6 +48,68 @@ interface RequestOptions {
   headers?: HeadersInit;
 }
 
+async function refreshAccessToken(): Promise<string | null> {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  const generation = authGeneration;
+
+  refreshPromise = (async () => {
+    try {
+      const response = await request<{ accessToken: string }>(
+        "/api/auth/refresh",
+        { method: "POST" }
+      );
+
+      if (generation !== authGeneration) {
+        return null;
+      }
+
+      if (
+        typeof response.accessToken !== "string" ||
+        !response.accessToken
+      ) {
+        throw new ApiRequestError(
+          "Invalid refresh response"
+        );
+      }
+
+      localStorage.setItem(
+        ACCESS_TOKEN_KEY,
+        response.accessToken
+      );
+
+      return response.accessToken;
+    } catch (error) {
+      if (generation !== authGeneration) {
+        return null;
+      }
+
+      if (
+        error instanceof ApiRequestError &&
+        error.status === 401
+      ) {
+        clearAccessToken();
+
+        window.dispatchEvent(
+          new Event("watertracker:session-expired")
+        );
+
+        return null;
+      }
+
+      throw error;
+    }
+  })();
+
+  try {
+    return await refreshPromise;
+  } finally {
+    refreshPromise = null;
+  }
+}
+
 async function request<T>(
   endpoint: string,
   options: RequestOptions = {}
@@ -30,12 +117,19 @@ async function request<T>(
   const { method = "GET", body, headers } = options;
 
   if (!BASE_URL) {
-    throw new ApiRequestError("VITE_API_URL is not configured");
+    throw new ApiRequestError(
+      "VITE_API_URL is not configured"
+    );
   }
 
-  const url = `${BASE_URL.replace(/\/$/, "")}/${endpoint.replace(/^\//, "")}`;
+  const normalizedEndpoint =
+    `/${endpoint.replace(/^\/+/, "")}`;
+
+  const url =
+    `${BASE_URL.replace(/\/$/, "")}${normalizedEndpoint}`;
 
   const requestHeaders = new Headers(headers);
+
   const isFormData = body instanceof FormData;
 
   let requestBody: BodyInit | undefined;
@@ -48,17 +142,50 @@ async function request<T>(
     requestBody = JSON.stringify(body);
   }
 
-  let response: Response;
+  async function send(token: string | null): Promise<Response> {
+    const finalHeaders = new Headers(requestHeaders);
 
-  try {
-    response = await fetch(url, {
-      method,
-      credentials: "include",
-      headers: requestHeaders,
-      body: requestBody,
-    });
-  } catch {
-    throw new ApiRequestError("Network error. Please try again.");
+    if (token) {
+      finalHeaders.set("Authorization", `Bearer ${token}`);
+    }
+
+    try {
+      return await fetch(url, {
+        method,
+        credentials: "include",
+        headers: finalHeaders,
+        body: requestBody,
+      });
+    } catch {
+      throw new ApiRequestError(
+        "Network error. Please try again."
+      );
+    }
+  }
+
+  const generation = authGeneration;
+  const initialToken = getAccessToken();
+
+  let response = await send(initialToken);
+
+  if (
+    response.status === 401 &&
+    !AUTH_ENDPOINTS.has(normalizedEndpoint) &&
+    generation === authGeneration
+  ) {
+    const currentToken = getAccessToken();
+
+    const refreshedToken =
+      currentToken && currentToken !== initialToken
+        ? currentToken
+        : await refreshAccessToken();
+
+    if (
+      refreshedToken &&
+      generation === authGeneration
+    ) {
+      response = await send(refreshedToken);
+    }
   }
 
   if (!response.ok) {
@@ -76,7 +203,7 @@ async function request<T>(
         message = errorData.message;
       }
     } catch {
-      // Keep the default message if the response is not valid JSON.
+      // Keep the default error message.
     }
 
     throw new ApiRequestError(message, response.status);
@@ -95,7 +222,10 @@ async function request<T>(
   try {
     return JSON.parse(responseText) as T;
   } catch {
-    throw new ApiRequestError("Invalid JSON response", response.status);
+    throw new ApiRequestError(
+      "Invalid JSON response",
+      response.status
+    );
   }
 }
 

@@ -2,7 +2,7 @@
   "info": {
     "name": "WaterTracker Backend QA",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run sequentially against local development only. Set passwords in a local environment. Registration creates one persistent QA account per run; water record is removed on successful completion. Do not run across UTC midnight."
+    "description": "Local development only. Run all requests sequentially in Collection Runner, one iteration. Access tokens are run-local, and the cookie jar is disabled to isolate the QA session. Login checks the refresh cookie; regression requests use Bearer authentication. QA accounts persist in the local database. Creates two fresh QA accounts per run; no existing account or password environment is required (do not run across UTC midnight)."
   },
   "variable": [
     {
@@ -15,11 +15,11 @@
     },
     {
       "key": "email",
-      "value": "test@example.com"
+      "value": ""
     },
     {
       "key": "email2",
-      "value": "test2@example.com"
+      "value": ""
     },
     {
       "key": "password",
@@ -48,15 +48,25 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/health"
+        "url": "{{baseUrl}}/health",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
           "listen": "prerequest",
           "script": {
             "exec": [
+              "pm.variables.set(\"wtQaAccessToken\", \"\");",
               "pm.collectionVariables.set(\"newEmail\", \"qa-\" + Date.now() + \"@example.com\");",
-              "pm.collectionVariables.unset(\"recordId\");"
+              "pm.collectionVariables.unset(\"recordId\");",
+              "const stamp = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.collectionVariables.set(\"newEmail\", \"qa-\" + stamp + \"@example.com\");",
+              "pm.variables.set(\"email\", pm.collectionVariables.get(\"newEmail\"));",
+              "pm.variables.set(\"email2\", \"qa-second-\" + stamp + \"@example.com\");",
+              "pm.variables.set(\"password\", \"Qa!\" + stamp + \"a1\");",
+              "pm.variables.set(\"password2\", \"Qa2!\" + stamp + \"b1\");"
             ]
           }
         },
@@ -70,7 +80,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Setup: clear session",
@@ -82,7 +95,10 @@
             "value": "{{origin}}"
           }
         ],
-        "url": "{{baseUrl}}/auth/logout"
+        "url": "{{baseUrl}}/auth/logout",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -90,11 +106,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.variables.set(\"wtQaAccessToken\", \"\");"
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-002 Register",
@@ -114,6 +134,9 @@
         "body": {
           "mode": "raw",
           "raw": "{\"name\": \"QA Test\", \"email\": \"{{newEmail}}\", \"password\": \"{{password}}\"}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -127,7 +150,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-003 Duplicate",
@@ -147,6 +173,9 @@
         "body": {
           "mode": "raw",
           "raw": "{\"name\": \"QA Test\", \"email\": \"{{newEmail}}\", \"password\": \"{{password}}\"}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -159,7 +188,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-004 Invalid registration",
@@ -179,6 +211,9 @@
         "body": {
           "mode": "raw",
           "raw": "{}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -191,7 +226,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-006 Wrong password",
@@ -211,6 +249,9 @@
         "body": {
           "mode": "raw",
           "raw": "{\"email\": \"{{email}}\", \"password\": \"WrongPassword123!\"}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -222,8 +263,20 @@
               "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
             ]
           }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"wtQaAccessToken\", \"\");"
+            ]
+          }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-007 Unknown user",
@@ -243,6 +296,9 @@
         "body": {
           "mode": "raw",
           "raw": "{\"email\": \"unknown-{{newEmail}}\", \"password\": \"{{password}}\"}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -254,15 +310,30 @@
               "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
             ]
           }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"wtQaAccessToken\", \"\");"
+            ]
+          }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-009 Anonymous me",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/auth/me"
+        "url": "{{baseUrl}}/auth/me",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -274,14 +345,20 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-009 Anonymous GET /water-records",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/water-records"
+        "url": "{{baseUrl}}/water-records",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -293,14 +370,20 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-009 Anonymous GET /water-records/today",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/water-records/today"
+        "url": "{{baseUrl}}/water-records/today",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -312,7 +395,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-009 Anonymous POST /water-records",
@@ -332,6 +418,9 @@
         "body": {
           "mode": "raw",
           "raw": "{\"amount\": 250}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -344,7 +433,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-009 Anonymous PATCH /water-records/nonexistent",
@@ -364,6 +456,9 @@
         "body": {
           "mode": "raw",
           "raw": "{\"amount\": 350}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -376,7 +471,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-009 Anonymous DELETE /water-records/nonexistent",
@@ -388,7 +486,10 @@
             "value": "{{origin}}"
           }
         ],
-        "url": "{{baseUrl}}/water-records/nonexistent"
+        "url": "{{baseUrl}}/water-records/nonexistent",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -400,7 +501,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-005 Login",
@@ -420,6 +524,9 @@
         "body": {
           "mode": "raw",
           "raw": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\"}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -429,19 +536,43 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"HttpOnly cookie\", () => pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.match(/HttpOnly/i));",
-              "pm.test(\"No token in body\", () => pm.expect(pm.response.json()).not.to.have.property(\"token\"));"
+              "pm.variables.set(\"wtQaAccessToken\", \"\");",
+              "if (pm.response.code === 200) { const t = pm.response.json().accessToken; if (typeof t === \"string\" && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(t)) pm.variables.set(\"wtQaAccessToken\", t); }",
+              "pm.test(\"Access JWT returned in JSON\", () => pm.expect(Boolean(pm.variables.get(\"wtQaAccessToken\"))).to.be.true);",
+              "const wtRefreshHeader = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => /^watertracker_refresh_token=/i.test(v));",
+              "pm.test(\"Refresh cookie has HttpOnly and correct path\", () => { pm.expect(Boolean(wtRefreshHeader && /;\\s*HttpOnly(?:;|$)/i.test(wtRefreshHeader) && /;\\s*Path=\\/api\\/auth(?:;|$)/i.test(wtRefreshHeader))).to.be.true; });",
+              "pm.test(\"Refresh token not exposed in JSON\", () => { pm.expect(pm.response.json()).not.to.have.property(\"refreshToken\"); });"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"wtQaAccessToken\", \"\");"
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-008 Current user",
       "request": {
         "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/auth/me"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/me",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -454,14 +585,25 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-015 Baseline",
       "request": {
         "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/water-records/today"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/water-records/today",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -474,7 +616,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-011 Create",
@@ -488,12 +633,19 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/water-records",
         "body": {
           "mode": "raw",
           "raw": "{\"amount\": 250}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -508,14 +660,25 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-012 Read",
       "request": {
         "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/water-records"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/water-records",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -528,14 +691,25 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-015 After create",
       "request": {
         "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/water-records/today"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/water-records/today",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -548,7 +722,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-013 Update",
@@ -562,12 +739,19 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/water-records/{{recordId}}",
         "body": {
           "mode": "raw",
           "raw": "{\"amount\": 350}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -589,14 +773,25 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-015 After update",
       "request": {
         "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/water-records/today"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/water-records/today",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -609,7 +804,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-016 Invalid amount 0",
@@ -623,12 +821,19 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/water-records",
         "body": {
           "mode": "raw",
           "raw": "{\"amount\": 0}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -641,7 +846,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-016 Invalid amount -100",
@@ -655,12 +863,19 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/water-records",
         "body": {
           "mode": "raw",
           "raw": "{\"amount\": -100}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -673,7 +888,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-016 Invalid amount 12.5",
@@ -687,12 +905,19 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/water-records",
         "body": {
           "mode": "raw",
           "raw": "{\"amount\": 12.5}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -705,7 +930,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-016 Invalid amount 250",
@@ -719,12 +947,19 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/water-records",
         "body": {
           "mode": "raw",
           "raw": "{\"amount\": \"250\"}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -737,7 +972,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-017 Missing amount",
@@ -751,12 +989,19 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/water-records",
         "body": {
           "mode": "raw",
           "raw": "{}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -769,7 +1014,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-020 Wrong origin",
@@ -783,12 +1031,19 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/water-records",
         "body": {
           "mode": "raw",
           "raw": "{\"amount\": 250}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -801,7 +1056,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-020 Missing origin",
@@ -811,12 +1069,19 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/water-records",
         "body": {
           "mode": "raw",
           "raw": "{\"amount\": 250}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -829,14 +1094,25 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Validation: total unchanged",
       "request": {
         "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/water-records/today"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/water-records/today",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -849,7 +1125,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Switch user: logout",
@@ -859,9 +1138,16 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
-        "url": "{{baseUrl}}/auth/logout"
+        "url": "{{baseUrl}}/auth/logout",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -869,7 +1155,55 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.variables.set(\"wtQaAccessToken\", \"\");"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "Switch user: register isolated second QA account",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"QA Second User\", \"email\": \"{{email2}}\", \"password\": \"{{password2}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
             ]
           }
         }
@@ -893,6 +1227,9 @@
         "body": {
           "mode": "raw",
           "raw": "{\"email\": \"{{email2}}\", \"password\": \"{{password2}}\"}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -901,18 +1238,44 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.variables.set(\"wtQaAccessToken\", \"\");",
+              "if (pm.response.code === 200) { const t = pm.response.json().accessToken; if (typeof t === \"string\" && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(t)) pm.variables.set(\"wtQaAccessToken\", t); }",
+              "pm.test(\"Access JWT returned in JSON\", () => pm.expect(Boolean(pm.variables.get(\"wtQaAccessToken\"))).to.be.true);",
+              "const wtRefreshHeader = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => /^watertracker_refresh_token=/i.test(v));",
+              "pm.test(\"Refresh cookie has HttpOnly and correct path\", () => { pm.expect(Boolean(wtRefreshHeader && /;\\s*HttpOnly(?:;|$)/i.test(wtRefreshHeader) && /;\\s*Path=\\/api\\/auth(?:;|$)/i.test(wtRefreshHeader))).to.be.true; });",
+              "pm.test(\"Refresh token not exposed in JSON\", () => { pm.expect(pm.response.json()).not.to.have.property(\"refreshToken\"); });"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"wtQaAccessToken\", \"\");"
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-018 Isolation",
       "request": {
         "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/water-records"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/water-records",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -925,7 +1288,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-019 Foreign update",
@@ -939,12 +1305,19 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/water-records/{{recordId}}",
         "body": {
           "mode": "raw",
           "raw": "{\"amount\": 999}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -965,7 +1338,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-019 Foreign delete",
@@ -975,9 +1351,16 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
-        "url": "{{baseUrl}}/water-records/{{recordId}}"
+        "url": "{{baseUrl}}/water-records/{{recordId}}",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -997,7 +1380,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Restore owner: logout",
@@ -1007,9 +1393,16 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
-        "url": "{{baseUrl}}/auth/logout"
+        "url": "{{baseUrl}}/auth/logout",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -1017,11 +1410,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.variables.set(\"wtQaAccessToken\", \"\");"
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Restore owner: login",
@@ -1041,6 +1438,9 @@
         "body": {
           "mode": "raw",
           "raw": "{\"email\": \"{{email}}\", \"password\": \"{{password}}\"}"
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -1049,18 +1449,44 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.variables.set(\"wtQaAccessToken\", \"\");",
+              "if (pm.response.code === 200) { const t = pm.response.json().accessToken; if (typeof t === \"string\" && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(t)) pm.variables.set(\"wtQaAccessToken\", t); }",
+              "pm.test(\"Access JWT returned in JSON\", () => pm.expect(Boolean(pm.variables.get(\"wtQaAccessToken\"))).to.be.true);",
+              "const wtRefreshHeader = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => /^watertracker_refresh_token=/i.test(v));",
+              "pm.test(\"Refresh cookie has HttpOnly and correct path\", () => { pm.expect(Boolean(wtRefreshHeader && /;\\s*HttpOnly(?:;|$)/i.test(wtRefreshHeader) && /;\\s*Path=\\/api\\/auth(?:;|$)/i.test(wtRefreshHeader))).to.be.true; });",
+              "pm.test(\"Refresh token not exposed in JSON\", () => { pm.expect(pm.response.json()).not.to.have.property(\"refreshToken\"); });"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"wtQaAccessToken\", \"\");"
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-019 Owner total unchanged",
       "request": {
         "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/water-records/today"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/water-records/today",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -1073,7 +1499,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-014 Delete",
@@ -1083,9 +1512,16 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
-        "url": "{{baseUrl}}/water-records/{{recordId}}"
+        "url": "{{baseUrl}}/water-records/{{recordId}}",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -1105,14 +1541,25 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-014 Confirm deletion",
       "request": {
         "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/water-records"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/water-records",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -1125,14 +1572,25 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-015 After delete",
       "request": {
         "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/water-records/today"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/water-records/today",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -1145,7 +1603,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-010 Logout",
@@ -1155,9 +1616,16 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
-        "url": "{{baseUrl}}/auth/logout"
+        "url": "{{baseUrl}}/auth/logout",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -1165,18 +1633,25 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.variables.set(\"wtQaAccessToken\", \"\");"
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "TC-010 Session cleared",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/auth/me"
+        "url": "{{baseUrl}}/auth/me",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -1188,7 +1663,22 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const wtBase = pm.variables.get(\"baseUrl\");",
+          "if (!/^http:\\/\\/(localhost|127\\.0\\.0\\.1):3000(?:\\/api)?\\/?$/.test(wtBase || \"\")) { throw new Error(\"Local QA only: use localhost:3000\"); }"
+        ]
+      }
     }
   ]
 }

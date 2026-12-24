@@ -4,7 +4,12 @@ import {
   type PayloadAction,
 } from "@reduxjs/toolkit";
 
-import { api, ApiRequestError } from "../../services/api";
+import {
+  api,
+  ApiRequestError,
+  setAccessToken,
+  clearAccessToken,
+} from "../../services/api";
 
 export interface User {
   id: string;
@@ -33,6 +38,9 @@ interface LoginInput {
 interface AuthResponse {
   message: string;
   user: User;
+}
+interface LoginResponse extends AuthResponse {
+  accessToken: string;
 }
 
 interface AuthState {
@@ -83,10 +91,19 @@ export const loginUser = createAsyncThunk<
   "auth/login",
   async (credentials, { rejectWithValue }) => {
     try {
-      const response = await api.post<AuthResponse>(
+      const response = await api.post<LoginResponse>(
         "/api/auth/login",
         credentials
       );
+
+      if (
+        typeof response.accessToken !== "string" ||
+        !response.accessToken
+      ) {
+        throw new ApiRequestError("Access token is missing");
+      }
+
+      setAccessToken(response.accessToken);
 
       return response.user;
     } catch (error) {
@@ -130,6 +147,8 @@ export const logoutUser = createAsyncThunk<
   async (_, { rejectWithValue }) => {
     try {
       await api.post("/api/auth/logout");
+
+      clearAccessToken();
     } catch (error) {
       return rejectWithValue(getErrorMessage(error));
     }

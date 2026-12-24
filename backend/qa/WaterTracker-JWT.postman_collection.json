@@ -1,0 +1,840 @@
+{
+  "info": {
+    "name": "WaterTracker JWT QA",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Local only. Run the whole collection in order, one iteration. Fresh disposable QA account; account remains in database. Cookie jar disabled; explicit Cookie header is used only to test refresh/replay/revocation. Token values remain local to the collection run. Browser storage, real expiry and concurrent tabs are separate tests."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:5173"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Anonymous me",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/me",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Register isolated QA user",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/register",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"JWT QA\", \"email\": \"{{jwtQaEmail}}\", \"password\": \"{{jwtQaPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id=pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"jwtQaEmail\",\"jwt-qa-\"+id+\"@example.com\");",
+              "pm.variables.set(\"jwtQaPassword\",\"Qa!\"+id+\"b1\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Login and issue tokens",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{jwtQaEmail}}\", \"password\": \"{{jwtQaPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.variables.set(\"wtQaAccessToken\", \"\");",
+              "if (pm.response.code === 200) { const t = pm.response.json().accessToken; if (typeof t === \"string\" && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(t)) pm.variables.set(\"wtQaAccessToken\", t); }",
+              "pm.test(\"Access JWT returned in JSON\", () => pm.expect(Boolean(pm.variables.get(\"wtQaAccessToken\"))).to.be.true);",
+              "const wtRefreshHeader = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => /^watertracker_refresh_token=/i.test(v));",
+              "pm.test(\"Refresh cookie has HttpOnly and correct path\", () => { pm.expect(Boolean(wtRefreshHeader && /;\\s*HttpOnly(?:;|$)/i.test(wtRefreshHeader) && /;\\s*Path=\\/api\\/auth(?:;|$)/i.test(wtRefreshHeader))).to.be.true; });",
+              "pm.test(\"Refresh token not exposed in JSON\", () => { pm.expect(pm.response.json()).not.to.have.property(\"refreshToken\"); });",
+              "const wtMatch = wtRefreshHeader && /^watertracker_refresh_token=([^;]+)/i.exec(wtRefreshHeader);",
+              "pm.variables.set(\"wtQaRefreshToken\", wtMatch ? wtMatch[1] : \"\");",
+              "pm.test(\"Refresh JWT issued\", () => pm.expect(/^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(pm.variables.get(\"wtQaRefreshToken\") || \"\")).to.be.true);",
+              "pm.test(\"Access and refresh tokens are different\", () => pm.expect(pm.variables.get(\"wtQaAccessToken\") !== pm.variables.get(\"wtQaRefreshToken\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Access token authorizes me",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/me",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Correct user\", () => pm.expect(pm.response.json().user.email).to.eql(pm.variables.get(\"jwtQaEmail\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Invalid access JWT rejected",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer invalid.jwt.token"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/me",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Refresh JWT cannot authorize API",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaRefreshToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/me",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Missing refresh cookie rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Invalid refresh JWT rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Cookie",
+            "value": "watertracker_refresh_token=invalid.jwt.token"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Access JWT cannot refresh",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Cookie",
+            "value": "watertracker_refresh_token={{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Wrong origin rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "https://example.invalid"
+          },
+          {
+            "key": "Cookie",
+            "value": "watertracker_refresh_token={{wtQaRefreshToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Rotate refresh and access tokens",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Cookie",
+            "value": "watertracker_refresh_token={{wtQaRefreshToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"wtQaOldRefreshToken\", pm.variables.get(\"wtQaRefreshToken\"));",
+              "pm.variables.set(\"wtQaOldAccessToken\", pm.variables.get(\"wtQaAccessToken\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.variables.set(\"wtQaAccessToken\", \"\");",
+              "if (pm.response.code === 200) { const t = pm.response.json().accessToken; if (typeof t === \"string\" && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(t)) pm.variables.set(\"wtQaAccessToken\", t); }",
+              "pm.test(\"Access JWT returned in JSON\", () => pm.expect(Boolean(pm.variables.get(\"wtQaAccessToken\"))).to.be.true);",
+              "const wtRefreshHeader = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => /^watertracker_refresh_token=/i.test(v));",
+              "pm.test(\"Refresh cookie has HttpOnly and correct path\", () => { pm.expect(Boolean(wtRefreshHeader && /;\\s*HttpOnly(?:;|$)/i.test(wtRefreshHeader) && /;\\s*Path=\\/api\\/auth(?:;|$)/i.test(wtRefreshHeader))).to.be.true; });",
+              "pm.test(\"Refresh token not exposed in JSON\", () => { pm.expect(pm.response.json()).not.to.have.property(\"refreshToken\"); });",
+              "const wtMatch = wtRefreshHeader && /^watertracker_refresh_token=([^;]+)/i.exec(wtRefreshHeader);",
+              "pm.variables.set(\"wtQaRefreshToken\", wtMatch ? wtMatch[1] : \"\");",
+              "pm.test(\"Refresh JWT issued\", () => pm.expect(/^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(pm.variables.get(\"wtQaRefreshToken\") || \"\")).to.be.true);",
+              "pm.test(\"Access and refresh tokens are different\", () => pm.expect(pm.variables.get(\"wtQaAccessToken\") !== pm.variables.get(\"wtQaRefreshToken\")).to.be.true);",
+              "pm.test(\"Refresh token rotated\", () => pm.expect(pm.variables.get(\"wtQaOldRefreshToken\") !== pm.variables.get(\"wtQaRefreshToken\")).to.be.true);",
+              "pm.test(\"New access JWT issued\", () => pm.expect(pm.variables.get(\"wtQaOldAccessToken\") !== pm.variables.get(\"wtQaAccessToken\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Replay old refresh rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Cookie",
+            "value": "watertracker_refresh_token={{wtQaOldRefreshToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Refreshed access authorizes me",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/me",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Refreshed access authorizes water records",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/water-records",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Logout using refresh cookie only",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Cookie",
+            "value": "watertracker_refresh_token={{wtQaRefreshToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/logout",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Refresh cookie cleared\", () => { const h=pm.response.headers.all().find(h=>h.key.toLowerCase()===\"set-cookie\" && /^watertracker_refresh_token=/i.test(h.value)); pm.expect(Boolean(h && /^watertracker_refresh_token=;/i.test(h.value))).to.be.true; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Revoked access token rejected",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/me",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Revoked refresh token rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Cookie",
+            "value": "watertracker_refresh_token={{wtQaRefreshToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Login again",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"{{jwtQaEmail}}\", \"password\": \"{{jwtQaPassword}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.variables.set(\"wtQaAccessToken\", \"\");",
+              "if (pm.response.code === 200) { const t = pm.response.json().accessToken; if (typeof t === \"string\" && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(t)) pm.variables.set(\"wtQaAccessToken\", t); }",
+              "pm.test(\"Access JWT returned in JSON\", () => pm.expect(Boolean(pm.variables.get(\"wtQaAccessToken\"))).to.be.true);",
+              "const wtRefreshHeader = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => /^watertracker_refresh_token=/i.test(v));",
+              "pm.test(\"Refresh cookie has HttpOnly and correct path\", () => { pm.expect(Boolean(wtRefreshHeader && /;\\s*HttpOnly(?:;|$)/i.test(wtRefreshHeader) && /;\\s*Path=\\/api\\/auth(?:;|$)/i.test(wtRefreshHeader))).to.be.true; });",
+              "pm.test(\"Refresh token not exposed in JSON\", () => { pm.expect(pm.response.json()).not.to.have.property(\"refreshToken\"); });",
+              "const wtMatch = wtRefreshHeader && /^watertracker_refresh_token=([^;]+)/i.exec(wtRefreshHeader);",
+              "pm.variables.set(\"wtQaRefreshToken\", wtMatch ? wtMatch[1] : \"\");",
+              "pm.test(\"Refresh JWT issued\", () => pm.expect(/^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(pm.variables.get(\"wtQaRefreshToken\") || \"\")).to.be.true);",
+              "pm.test(\"Access and refresh tokens are different\", () => pm.expect(pm.variables.get(\"wtQaAccessToken\") !== pm.variables.get(\"wtQaRefreshToken\")).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Logout using Bearer only",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/logout",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Revoked second access rejected",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/me",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Revoked second refresh rejected",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{origin}}"
+          },
+          {
+            "key": "Cookie",
+            "value": "watertracker_refresh_token={{wtQaRefreshToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/refresh",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const wtBase = pm.variables.get(\"baseUrl\");",
+          "if (!/^http:\\/\\/(localhost|127\\.0\\.0\\.1):3000(?:\\/api)?\\/?$/.test(wtBase || \"\")) { throw new Error(\"Local QA only: use localhost:3000\"); }"
+        ]
+      }
+    }
+  ]
+}

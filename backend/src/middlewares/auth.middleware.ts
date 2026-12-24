@@ -1,45 +1,54 @@
 import type { RequestHandler } from "express";
-import jwt, { type JwtPayload } from "jsonwebtoken";
-import { env } from "../config/env.js";
-import { AUTH_COOKIE_NAME } from "../config/auth-cookie.js";
+import { prisma } from "../config/prisma.js";
+import { verifyAccessToken } from "../services/token.service.js";
 
-interface AuthPayload extends JwtPayload {
-  userId: string;
-}
+export const authenticate: RequestHandler = async (
+  req,
+  res,
+  next
+) => {
+  const token = req
+    .get("Authorization")
+    ?.match(/^Bearer\s+(\S+)$/i)?.[1];
 
-export const authenticate: RequestHandler = (req, res, next) => {
-  const token = req.cookies?.[AUTH_COOKIE_NAME];
-
-  if (typeof token !== "string" || !token) {
+  if (!token) {
     res.status(401).json({
       message: "Authentication token required",
     });
     return;
   }
 
-  try {
-    const decoded = jwt.verify(token, env.JWT_SECRET, {
-      algorithms: ["HS256"],
-    });
+  const payload = verifyAccessToken(token);
 
-    if (
-      typeof decoded === "string" ||
-      typeof decoded.userId !== "string" ||
-      !decoded.userId
-    ) {
-      res.status(401).json({
-        message: "Invalid authentication token",
-      });
-      return;
-    }
-
-    const payload = decoded as AuthPayload;
-
-    res.locals.userId = payload.userId;
-    next();
-  } catch {
+  if (!payload) {
     res.status(401).json({
       message: "Invalid or expired authentication token",
     });
+    return;
   }
+
+  const session = await prisma.refreshSession.findFirst({
+    where: {
+      id: payload.sessionId,
+      userId: payload.userId,
+      expiresAt: {
+        gt: new Date(),
+      },
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!session) {
+    res.status(401).json({
+      message: "Authentication session expired or revoked",
+    });
+    return;
+  }
+
+  res.locals.userId = payload.userId;
+  res.locals.sessionId = payload.sessionId;
+
+  next();
 };

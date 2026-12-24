@@ -1,7 +1,8 @@
 {
   "info": {
     "name": "WaterTracker User Profile QA - Issue 41",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Local development only. Run all requests sequentially in Collection Runner, one iteration. Access tokens are run-local, and the cookie jar is disabled to isolate the QA session. Login checks the refresh cookie; regression requests use Bearer authentication. QA accounts persist in the local database. Retains original fixture inputs and assertions."
   },
   "variable": [
     {
@@ -36,7 +37,10 @@
             "value": "{{origin}}"
           }
         ],
-        "url": "{{baseUrl}}/auth/logout"
+        "url": "{{baseUrl}}/auth/logout",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -44,6 +48,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "pm.variables.set(\"wtQaAccessToken\", \"\");",
               "pm.collectionVariables.set(\"profileEmail\", \"profile-\" + pm.variables.replaceIn(\"{{$guid}}\") + \"@example.com\");"
             ]
           }
@@ -53,11 +58,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.variables.set(\"wtQaAccessToken\", \"\");"
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Anonymous GET /profile",
@@ -69,7 +78,10 @@
             "value": "{{origin}}"
           }
         ],
-        "url": "{{baseUrl}}/users/profile"
+        "url": "{{baseUrl}}/users/profile",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -81,7 +93,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Anonymous PATCH /profile",
@@ -106,6 +121,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -118,7 +136,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Anonymous PATCH /password",
@@ -143,6 +164,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -155,7 +179,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Anonymous PATCH /daily-norm",
@@ -180,6 +207,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -192,7 +222,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Anonymous PATCH /avatar",
@@ -204,7 +237,10 @@
             "value": "{{origin}}"
           }
         ],
-        "url": "{{baseUrl}}/users/avatar"
+        "url": "{{baseUrl}}/users/avatar",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -216,7 +252,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Register short password",
@@ -241,6 +280,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -253,7 +295,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Register long password",
@@ -278,6 +323,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -290,7 +338,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Register QA user",
@@ -315,6 +366,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -327,7 +381,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Duplicate email",
@@ -352,6 +409,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -364,7 +424,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Login",
@@ -389,6 +452,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -397,11 +463,29 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.variables.set(\"wtQaAccessToken\", \"\");",
+              "if (pm.response.code === 200) { const t = pm.response.json().accessToken; if (typeof t === \"string\" && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(t)) pm.variables.set(\"wtQaAccessToken\", t); }",
+              "pm.test(\"Access JWT returned in JSON\", () => pm.expect(Boolean(pm.variables.get(\"wtQaAccessToken\"))).to.be.true);",
+              "const wtRefreshHeader = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => /^watertracker_refresh_token=/i.test(v));",
+              "pm.test(\"Refresh cookie has HttpOnly and correct path\", () => { pm.expect(Boolean(wtRefreshHeader && /;\\s*HttpOnly(?:;|$)/i.test(wtRefreshHeader) && /;\\s*Path=\\/api\\/auth(?:;|$)/i.test(wtRefreshHeader))).to.be.true; });",
+              "pm.test(\"Refresh token not exposed in JSON\", () => { pm.expect(pm.response.json()).not.to.have.property(\"refreshToken\"); });"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"wtQaAccessToken\", \"\");"
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Default profile",
@@ -411,9 +495,16 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
-        "url": "{{baseUrl}}/users/profile"
+        "url": "{{baseUrl}}/users/profile",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -426,7 +517,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Update profile",
@@ -440,6 +534,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/profile",
@@ -451,6 +549,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -464,7 +565,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Invalid gender",
@@ -478,6 +582,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/profile",
@@ -489,6 +597,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -501,7 +612,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Empty profile",
@@ -515,6 +629,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/profile",
@@ -526,6 +644,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -538,7 +659,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Forbidden field",
@@ -552,6 +676,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/profile",
@@ -563,6 +691,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -575,7 +706,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Missing origin",
@@ -585,6 +719,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/profile",
@@ -596,6 +734,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -608,7 +749,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Wrong current password",
@@ -622,6 +766,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/password",
@@ -633,6 +781,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -645,7 +796,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Password mismatch",
@@ -659,6 +813,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/password",
@@ -670,6 +828,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -682,7 +843,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Change password",
@@ -696,6 +860,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/password",
@@ -707,6 +875,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -719,7 +890,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Logout",
@@ -729,9 +903,16 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
-        "url": "{{baseUrl}}/auth/logout"
+        "url": "{{baseUrl}}/auth/logout",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -739,11 +920,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.variables.set(\"wtQaAccessToken\", \"\");"
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Old password rejected",
@@ -768,6 +953,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -779,8 +967,20 @@
               "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
             ]
           }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"wtQaAccessToken\", \"\");"
+            ]
+          }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "New password login",
@@ -805,6 +1005,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -813,11 +1016,29 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.variables.set(\"wtQaAccessToken\", \"\");",
+              "if (pm.response.code === 200) { const t = pm.response.json().accessToken; if (typeof t === \"string\" && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(t)) pm.variables.set(\"wtQaAccessToken\", t); }",
+              "pm.test(\"Access JWT returned in JSON\", () => pm.expect(Boolean(pm.variables.get(\"wtQaAccessToken\"))).to.be.true);",
+              "const wtRefreshHeader = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => /^watertracker_refresh_token=/i.test(v));",
+              "pm.test(\"Refresh cookie has HttpOnly and correct path\", () => { pm.expect(Boolean(wtRefreshHeader && /;\\s*HttpOnly(?:;|$)/i.test(wtRefreshHeader) && /;\\s*Path=\\/api\\/auth(?:;|$)/i.test(wtRefreshHeader))).to.be.true; });",
+              "pm.test(\"Refresh token not exposed in JSON\", () => { pm.expect(pm.response.json()).not.to.have.property(\"refreshToken\"); });"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"wtQaAccessToken\", \"\");"
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Update daily norm",
@@ -831,6 +1052,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/daily-norm",
@@ -842,6 +1067,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -855,7 +1083,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Invalid norm 0",
@@ -869,6 +1100,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/daily-norm",
@@ -880,6 +1115,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -892,7 +1130,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Invalid norm 15001",
@@ -906,6 +1147,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/daily-norm",
@@ -917,6 +1162,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -929,7 +1177,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Invalid norm 2.5",
@@ -943,6 +1194,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/daily-norm",
@@ -954,6 +1209,9 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -966,7 +1224,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Missing avatar",
@@ -976,9 +1237,16 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
-        "url": "{{baseUrl}}/users/avatar"
+        "url": "{{baseUrl}}/users/avatar",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -990,7 +1258,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Avatar avatar-blue.png",
@@ -1000,6 +1271,10 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/avatar",
@@ -1012,6 +1287,9 @@
               "src": "qa/fixtures/avatar-blue.png"
             }
           ]
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -1034,7 +1312,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Avatar avatar-green.jpg",
@@ -1044,6 +1325,10 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/avatar",
@@ -1056,6 +1341,9 @@
               "src": "qa/fixtures/avatar-green.jpg"
             }
           ]
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -1086,7 +1374,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Avatar invalid.png",
@@ -1096,6 +1387,10 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/avatar",
@@ -1108,6 +1403,9 @@
               "src": "qa/fixtures/invalid.png"
             }
           ]
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -1120,7 +1418,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Avatar oversized.png",
@@ -1130,6 +1431,10 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/avatar",
@@ -1142,6 +1447,9 @@
               "src": "qa/fixtures/oversized.png"
             }
           ]
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -1154,7 +1462,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Avatar unsupported.txt",
@@ -1164,6 +1475,10 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
         "url": "{{baseUrl}}/users/avatar",
@@ -1176,6 +1491,9 @@
               "src": "qa/fixtures/unsupported.txt"
             }
           ]
+        },
+        "auth": {
+          "type": "noauth"
         }
       },
       "event": [
@@ -1188,7 +1506,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Persisted profile",
@@ -1198,9 +1519,16 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
-        "url": "{{baseUrl}}/users/profile"
+        "url": "{{baseUrl}}/users/profile",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -1213,7 +1541,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Water records regression",
@@ -1223,9 +1554,16 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
-        "url": "{{baseUrl}}/water-records"
+        "url": "{{baseUrl}}/water-records",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -1237,7 +1575,10 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Final logout",
@@ -1247,9 +1588,16 @@
           {
             "key": "Origin",
             "value": "{{origin}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{wtQaAccessToken}}"
           }
         ],
-        "url": "{{baseUrl}}/auth/logout"
+        "url": "{{baseUrl}}/auth/logout",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -1257,11 +1605,15 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.variables.set(\"wtQaAccessToken\", \"\");"
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
     },
     {
       "name": "Session cleared",
@@ -1273,7 +1625,10 @@
             "value": "{{origin}}"
           }
         ],
-        "url": "{{baseUrl}}/users/profile"
+        "url": "{{baseUrl}}/users/profile",
+        "auth": {
+          "type": "noauth"
+        }
       },
       "event": [
         {
@@ -1285,7 +1640,22 @@
             ]
           }
         }
-      ]
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const wtBase = pm.variables.get(\"baseUrl\");",
+          "if (!/^http:\\/\\/(localhost|127\\.0\\.0\\.1):3000(?:\\/api)?\\/?$/.test(wtBase || \"\")) { throw new Error(\"Local QA only: use localhost:3000\"); }"
+        ]
+      }
     }
   ]
 }

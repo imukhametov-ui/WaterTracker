@@ -138,3 +138,30 @@ Additional manual verification confirmed:
 - Profile data and avatar URL persisted after re-login.
 
 Final regression result: PASS.
+
+## 9. JWT Regression Run — December 24, 2026
+
+- Branch: feature/jwt-token-refresh
+- HTTP requests: 37
+- Total assertions: 50
+- Passed assertions: 50
+- Failed assertions: 0
+- Skipped assertions: 0
+- Execution errors: 0
+- Assertion success rate: 100%
+
+The User Profile collection was updated for Bearer
+access JWT authentication and HttpOnly refresh cookies.
+
+All implemented User Profile API regression checks passed.
+
+Backend source code coverage is now evaluated separately
+with Vitest and V8 Coverage.
+
+- Automated backend tests: 91/91.
+- Backend line coverage: 99.02%.
+- Required coverage: 70%.
+
+Production verification remains pending.
+
+Overall regression result: PASS.

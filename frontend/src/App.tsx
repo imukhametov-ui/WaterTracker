@@ -11,7 +11,10 @@ import PrivateRoute from "./routes/PrivateRoute";
 import PublicRoute from "./routes/PublicRoute";
 
 import { useAppDispatch, useAppSelector } from "./redux/hooks";
-import { fetchCurrentUser } from "./redux/auth/slice";
+import {
+  fetchCurrentUser,
+  clearAuth,
+} from "./redux/auth/slice";
 
 export default function App() {
   const dispatch = useAppDispatch();
@@ -27,7 +30,23 @@ export default function App() {
     sessionCheckStarted.current = true;
     void dispatch(fetchCurrentUser());
   }, [dispatch]);
+  useEffect(() => {
+  function handleSessionExpired() {
+    dispatch(clearAuth());
+  }
 
+  window.addEventListener(
+    "watertracker:session-expired",
+    handleSessionExpired
+  );
+
+  return () => {
+    window.removeEventListener(
+      "watertracker:session-expired",
+      handleSessionExpired
+    );
+  };
+}, [dispatch]);
   if (!isInitialized) {
     return <p role="status">Loading...</p>;
   }
