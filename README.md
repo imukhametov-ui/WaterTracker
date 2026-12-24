@@ -28,7 +28,8 @@ All team members participate in development, task planning, and code review.
 - Vite
 - React Router
 - CSS Modules
-- React Hooks / Context API
+- Redux Toolkit
+- React Hooks
 
 ### Backend
 - Node.js
@@ -36,7 +37,10 @@ All team members participate in development, task planning, and code review.
 - Express
 - PostgreSQL
 - Prisma
-- JWT authentication
+- JWT access and refresh token authentication
+- bcrypt
+- Zod validation
+- Cloudinary avatar storage
 - Swagger / OpenAPI
 
 ### Infrastructure
@@ -74,7 +78,54 @@ Frontend and backend are independent applications with separate dependencies and
 - User-specific data access
 
 The final scope will follow the approved project requirements.
+## Authentication
 
+- Access JWT: 15 minutes.
+- Refresh session: 7 days from login.
+- Access token stored in localStorage.
+- Refresh token stored in an HttpOnly cookie.
+- Automatic token renewal.
+- Refresh token rotation.
+- Server-side session revocation on logout.
+
+## API Documentation
+
+Local Swagger UI:
+http://localhost:3000/api/docs/
+
+API documentation is also accessible from
+the authenticated user menu in the application.
+
+## Testing and Quality Assurance
+
+| Metric | Result |
+|---|---:|
+| Postman requests | 135 |
+| Passed Postman assertions | 206/206 |
+| Passed Vitest tests | 91/91 |
+| Statement coverage | 99.02% |
+| Branch coverage | 97.87% |
+| Function coverage | 97.72% |
+| Line coverage | 99.02% |
+| Minimum required coverage | 70% |
+| npm audit reported vulnerabilities | 0 |
+
+Local regression verified on December 24, 2026.
+
+Run backend tests:
+
+    cd backend
+    npm test
+    npm run test:coverage
+
+The HTML coverage report is generated at
+backend/coverage/index.html.
+
+Detailed QA documentation:
+- [Backend test cases](backend/qa/test-cases.md)
+- [Backend test results](backend/qa/test-results.md)
+- [User Profile test cases](backend/qa/user-profile-test-cases.md)
+- [User Profile test results](backend/qa/user-profile-test-results.md)
 ## Team Workflow
 
 We use GitHub Flow:
@@ -105,9 +156,14 @@ Direct pushes to `main` are prohibited by the team workflow.
 
 ## Development Status
 
-Project setup and planning are in progress.
+The core MVP functionality has been implemented.
 
-Frontend and backend implementation will follow the approved technical specification.
+Backend and frontend integration, JWT authentication,
+user profile management, avatar storage, water records
+and API documentation have been verified locally.
+
+Final code review, deployment and production
+regression testing are pending.
 
 ## MVP Presentation
 

@@ -82,3 +82,75 @@ of the current Postman collection.
 
 Full MVP acceptance remains pending until frontend
 integration and end-to-end testing are completed.
+## 7. JWT and Backend Regression — December 24, 2026
+
+- Branch: feature/jwt-token-refresh
+- Environment: Local development
+- Database: PostgreSQL
+- Tools: Postman, Vitest, Supertest, V8 Coverage
+
+### Postman Regression Results
+
+| Collection | Requests | Passed assertions | Failed |
+|---|---:|---:|---:|
+| Backend QA | 43 | 65 | 0 |
+| User Profile QA | 37 | 50 | 0 |
+| Water Entry QA (Issue #47) | 34 | 51 | 0 |
+| JWT QA | 21 | 40 | 0 |
+| Total | 135 | 206 | 0 |
+
+- Assertion pass rate: 100%.
+- Skipped assertions: 0.
+- Execution errors: 0.
+
+### Automated Backend Tests
+
+| Test file | Passed tests |
+|---|---:|
+| api.test.ts | 29 |
+| avatar.service.test.ts | 4 |
+| config.test.ts | 15 |
+| health.test.ts | 2 |
+| middlewares.test.ts | 13 |
+| token.service.test.ts | 6 |
+| validators.test.ts | 22 |
+| Total | 91 |
+
+All seven test files passed successfully.
+
+### Source Code Coverage
+
+| Metric | Baseline | Required | Actual |
+|---|---:|---:|---:|
+| Statements | 19.07% | 70% | 99.02% |
+| Branches | 5.31% | 70% | 97.87% |
+| Functions | 4.54% | 70% | 97.72% |
+| Lines | 19.07% | 70% | 99.02% |
+
+Generated Prisma client code is excluded from coverage.
+The minimum coverage threshold is enforced by Vitest.
+
+Some automated tests use mocked external dependencies.
+Postman regression tests verify the running local API.
+
+### Dependency and Build Verification
+
+- Prisma: 7.10.1.
+- mysql2: 3.25.0 via npm override.
+- npm audit: 0 known vulnerabilities reported.
+- npm audit --omit=dev: 0 known vulnerabilities reported.
+- Prisma schema validation: PASS.
+- Prisma client generation: PASS.
+- Backend TypeScript check: PASS.
+- Backend build: PASS.
+- Frontend build and lint: PASS.
+
+### Conclusion
+
+All 206 Postman assertions and 91 Vitest tests passed.
+Backend coverage exceeds the required 70% threshold
+for all four coverage metrics.
+
+Production deployment verification remains pending.
+
+Overall local regression result: PASS.

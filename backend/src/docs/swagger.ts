@@ -4,7 +4,7 @@ export const swaggerDocument = {
     title: "WaterTracker API",
     version: "1.0.0",
     description:
-      "REST API for tracking daily water consumption. Authentication uses an HttpOnly JWT cookie. State-changing requests require an Origin header matching CLIENT_URL.",
+      "REST API for tracking daily water consumption. Protected operations use a Bearer JWT access token. The frontend stores the access token in localStorage; the refresh token is stored in an HttpOnly cookie. Swagger UI cannot set Cookie or Origin headers manually; use the frontend or Postman for login, refresh, and other requests requiring the trusted Origin. State-changing requests require an Origin header matching CLIENT_URL.",
   },
   servers: [
     {
@@ -14,12 +14,19 @@ export const swaggerDocument = {
   ],
   components: {
     securitySchemes: {
-      cookieAuth: {
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
+        description:
+          "Access token returned by login or refresh. Valid for up to 15 minutes.",
+      },
+      refreshCookieAuth: {
         type: "apiKey",
         in: "cookie",
-        name: "watertracker_token",
+        name: "watertracker_refresh_token",
         description:
-          "JWT stored in an HttpOnly cookie after successful login.",
+          "HttpOnly refresh JWT used for session renewal. Session expires 7 days after login.",
       },
     },
     schemas: {
@@ -260,9 +267,9 @@ export const swaggerDocument = {
     "/api/auth/login": {
       post: {
         tags: ["Authentication"],
-        summary: "Log in and set JWT cookie",
+        summary: "Log in and issue access and refresh tokens",
         description:
-          "Requires an Origin header matching CLIENT_URL. On success, sets the HttpOnly watertracker_token cookie. The JWT is not returned in the JSON response.",
+          "Requires an Origin header matching CLIENT_URL. Returns an access JWT in JSON and sets the HttpOnly watertracker_refresh_token cookie. The refresh JWT is not returned in JSON.",
         requestBody: {
           required: true,
           content: {
@@ -275,11 +282,11 @@ export const swaggerDocument = {
         },
         responses: {
           "200": {
-            description: "Login successful; authentication cookie set",
+            description: "Login successful; access token returned and refresh cookie set",
             headers: {
               "Set-Cookie": {
                 description:
-                  "HttpOnly watertracker_token cookie containing the JWT",
+                  "HttpOnly watertracker_refresh_token cookie (Path=/api/auth; Secure and SameSite=None in production; SameSite=Lax in local development). A legacy authentication cookie is cleared.",
                 schema: { type: "string" },
               },
             },
@@ -287,6 +294,7 @@ export const swaggerDocument = {
               "application/json": {
                 schema: {
                   type: "object",
+                  required: ["message", "user", "accessToken"],
                   properties: {
                     message: {
                       type: "string",
@@ -294,6 +302,10 @@ export const swaggerDocument = {
                     },
                     user: {
                       $ref: "#/components/schemas/User",
+                    },
+                    accessToken: {
+                      type: "string",
+                      description: "JWT for Bearer authentication; valid for up to 15 minutes.",
                     },
                   },
                 },
@@ -307,15 +319,64 @@ export const swaggerDocument = {
         },
       },
     },
+    "/api/auth/refresh": {
+      post: {
+        tags: ["Authentication"],
+        summary: "Refresh the access token",
+        description:
+          "Requires an Origin header matching CLIENT_URL and a valid refresh cookie. Rotates the refresh token and returns a new access token. The original session expiry is unchanged (7 days from login).",
+        security: [{ refreshCookieAuth: [] }],
+        responses: {
+          "200": {
+            description: "Token refreshed successfully",
+            headers: {
+              "Set-Cookie": {
+                description: "Rotated HttpOnly watertracker_refresh_token cookie.",
+                schema: { type: "string" },
+              },
+            },
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["message", "accessToken"],
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Token refreshed successfully",
+                    },
+                    accessToken: {
+                      type: "string",
+                      description: "New access JWT for Bearer authentication.",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "401": { description: "Missing, invalid, expired or revoked refresh token" },
+          "403": { description: "Forbidden origin" },
+          "500": { description: "Internal server error" },
+        },
+      },
+    },
+
     "/api/auth/logout": {
       post: {
         tags: ["Authentication"],
-        summary: "Log out and clear authentication cookie",
+        summary: "Log out and revoke the session",
         description:
-          "Requires an Origin header matching CLIENT_URL. Clears the authentication cookie from the browser.",
+          "Requires an Origin header matching CLIENT_URL. Revokes the session identified by a valid refresh cookie or Bearer access token when supplied, clears the refresh and legacy cookies, and returns success even if no token is supplied. The frontend removes its access token from localStorage after successful logout.",
+        security: [{ bearerAuth: [] }, { refreshCookieAuth: [] }, {}],
         responses: {
           "200": {
             description: "Logout successful",
+            headers: {
+              "Set-Cookie": {
+                description: "Clears the refresh and legacy authentication cookies.",
+                schema: { type: "string" },
+              },
+            },
             content: {
               "application/json": {
                 schema: {
@@ -340,7 +401,7 @@ export const swaggerDocument = {
       get: {
         tags: ["Authentication"],
         summary: "Get current authenticated user",
-        security: [{ cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         responses: {
           "200": {
             description: "Current user",
@@ -372,7 +433,7 @@ export const swaggerDocument = {
         "description": "Returns the authenticated user profile.",
         "security": [
           {
-            "cookieAuth": []
+            "bearerAuth": []
           }
         ],
         "responses": {
@@ -407,7 +468,7 @@ export const swaggerDocument = {
         "description": "Update at least one field. Requires Origin matching CLIENT_URL.",
         "security": [
           {
-            "cookieAuth": []
+            "bearerAuth": []
           }
         ],
         "requestBody": {
@@ -467,7 +528,7 @@ export const swaggerDocument = {
         "description": "Current password must be correct. New password must differ from current password and match confirmation. Requires Origin matching CLIENT_URL.",
         "security": [
           {
-            "cookieAuth": []
+            "bearerAuth": []
           }
         ],
         "requestBody": {
@@ -524,7 +585,7 @@ export const swaggerDocument = {
         "description": "Daily norm in milliliters; activity in hours. Requires Origin matching CLIENT_URL.",
         "security": [
           {
-            "cookieAuth": []
+            "bearerAuth": []
           }
         ],
         "requestBody": {
@@ -581,7 +642,7 @@ export const swaggerDocument = {
         "description": "Upload one JPEG, PNG or WebP file up to 5 MB. Image is optimized to 256 × 256 WebP. Requires Origin matching CLIENT_URL.",
         "security": [
           {
-            "cookieAuth": []
+            "bearerAuth": []
           }
         ],
         "requestBody": {
@@ -639,7 +700,7 @@ export const swaggerDocument = {
       post: {
         tags: ["Water Records"],
         summary: "Create a water consumption record",
-        security: [{ cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -678,7 +739,7 @@ export const swaggerDocument = {
         tags: ["Water Records"],
         summary: "Get water consumption history",
         description: "Returns records ordered by consumption time, newest first.",
-        security: [{ cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         responses: {
           "200": {
             description: "Water records retrieved successfully",
@@ -709,7 +770,7 @@ export const swaggerDocument = {
         tags: ["Water Records"],
         summary: "Get total water consumption for today",
         description: "Calculates today's water consumption in UTC using consumedAt.",
-        security: [{ cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         responses: {
           "200": {
             description: "Daily water total retrieved successfully",
@@ -744,7 +805,7 @@ export const swaggerDocument = {
         tags: ["Water Records"],
         summary: "Update a water consumption record",
         description: "Only the record owner can update the amount, consumption time, or both.",
-        security: [{ cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           {
             name: "id",
@@ -796,7 +857,7 @@ export const swaggerDocument = {
         tags: ["Water Records"],
         summary: "Delete a water consumption record",
         description: "Only the record owner can delete the record.",
-        security: [{ cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           {
             name: "id",

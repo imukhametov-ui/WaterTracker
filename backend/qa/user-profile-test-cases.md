@@ -36,7 +36,7 @@
 | UP-008 | Register with long password | HTTP 400 |
 | UP-009 | Register QA user | HTTP 201 |
 | UP-010 | Register duplicate email | HTTP 409 |
-| UP-011 | Login | HTTP 200 |
+| UP-011 | Login | HTTP 200; access JWT returned; HttpOnly refresh cookie created |
 | UP-012 | Retrieve default profile | HTTP 200; norm 2000 ml; no passwordHash or avatarPublicId |
 | UP-013 | Update profile | HTTP 200; updated name |
 | UP-014 | Invalid gender | HTTP 400 |
@@ -84,7 +84,7 @@
 ## 6. Acceptance Criteria
 
 - All 37 HTTP requests are executed.
-- All 44 Postman assertions pass.
+- All 50 Postman assertions pass in the updated JWT collection.
 - No failed or skipped assertions.
 - No collection execution errors.
 - Private endpoints reject unauthenticated requests.

@@ -4,6 +4,7 @@ import "dotenv/config";
 const requiredVariables = [
   "DATABASE_URL",
   "JWT_SECRET",
+  "JWT_REFRESH_SECRET",
   "CLIENT_URL",
   "CLOUDINARY_CLOUD_NAME",
   "CLOUDINARY_API_KEY",
@@ -39,6 +40,7 @@ export const env = {
   NODE_ENV: nodeEnv,
   DATABASE_URL: process.env.DATABASE_URL!,
   JWT_SECRET: process.env.JWT_SECRET!,
+  JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET!,
   CLIENT_URL: process.env.CLIENT_URL!,
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME!,
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY!,
